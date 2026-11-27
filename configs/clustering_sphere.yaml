@@ -1,0 +1,37 @@
+# Clustering bandits on the unit sphere under uniform and Zipf(1) arrivals.
+#
+#   bandit-lib run configs/clustering_sphere.yaml --jobs 8
+#   bandit-lib report results/clustering_sphere --baseline linucb_ind --plot sphere.png
+#
+# Larger runs: --set steps=1000000 env.params.n_users=1000 seeds=0-9
+# Zipf exponent s = 0 gives uniform arrivals.
+
+name: clustering_sphere
+steps: 100000
+seeds: 0-4
+curve_points: 100
+metrics: [regret]
+
+env:
+  name: clustering
+  n_arms: 40              # candidates per round
+  dim: 10
+  params:
+    n_users: 100
+    n_clusters: 10
+    noise_std: 1.0
+    item_distribution: normal      # N(0, I) projected to the unit sphere
+    theta_distribution: normal
+    candidate_policy: fresh        # a new candidate set every round
+    arrival: zipf
+
+agents:
+  linucb: {}                # one shared model
+  linucb_ind: {}            # one model per user
+  club: {}
+  sclub: {}
+  unicorn: {}
+  locb: {}
+
+sweep:
+  env.params.arrival_params.s: [0.0, 1.0]

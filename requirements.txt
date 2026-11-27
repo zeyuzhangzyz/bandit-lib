@@ -1,0 +1,13 @@
+# Runtime dependencies are specified in pyproject.toml [project.dependencies].
+#
+# Preferred:
+#   uv sync
+#   uv sync --extra dev
+#   uv sync --extra dashboard
+#   uv sync --extra neural
+#
+# Equivalent pip installs:
+#   pip install -e .             # core deps
+#   pip install -e ".[dashboard]" # + flask
+#   pip install -e ".[dev]"      # + pytest, ruff
+#   pip install -e ".[neural]"   # + torch

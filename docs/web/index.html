@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bandit Library：用于比较 contextual bandit 基线算法、实验环境、反馈机制和评测结果的 Python 库。">
+  <title>Bandit Library — Baselines and Evaluation</title>
+  <link rel="stylesheet" href="./docs.css?v=2">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath:[["\\(","\\)"],["$","$"]], displayMath:[["\\[","\\]"],["$$","$$"]] },
+      svg: { fontCache: "global" },
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script defer src="./docs.js?v=5"></script>
+</head>
+<body>
+<div class="site-layout">
+
+<!-- ── Left sidebar ── -->
+<nav class="site-nav" id="site-nav">
+  <div class="nav-brand">
+    <a href="index.html" class="nav-logo-link">
+      <span class="nav-logo-icon">B</span>
+      <span class="nav-logo-text">Bandit Library</span>
+    </a>
+    <p class="nav-version" id="nav-version">v1.0 · MIT</p>
+  </div>
+  <div class="nav-lang-row">
+    <button id="lang-en" class="lang-btn active" type="button">EN</button>
+    <button id="lang-zh" class="lang-btn" type="button">中文</button>
+  </div>
+  <div class="nav-product-links" aria-label="Bandit workspace">
+    <a href="dashboard.html" class="nav-product-link"><span>01</span><strong id="nav-dashboard-label">环境探索</strong></a>
+    <a href="runner.html" class="nav-product-link"><span>02</span><strong id="nav-runner-label">运行实验</strong></a>
+    <a href="benchmark.html" class="nav-product-link"><span>03</span><strong id="nav-reports-label">评测报告</strong></a>
+  </div>
+  <div class="nav-search">
+    <input id="nav-search-input" class="nav-search-input" type="text" placeholder="Search docs…" autocomplete="off">
+  </div>
+  <div class="nav-tree" id="nav-tree"></div>
+</nav>
+
+<!-- ── Main content ── -->
+<main class="site-content" id="site-content">
+  <div class="page-transition-overlay" id="page-transition-overlay" aria-hidden="true">
+    <div class="page-transition-spinner"></div>
+  </div>
+<div class="content-inner">
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: HOME / INTRODUCTION
+════════════════════════════════════════════════════════ -->
+<section class="docs-hero" id="section-home">
+
+  <h1 class="docs-hero-title" id="hero-title">Bandit Library</h1>
+  <p class="docs-hero-subtitle" id="hero-subtitle">一个面向研究与实验的 Python 库，用于实现和比较 contextual bandit 基线算法、环境、反馈机制与评测指标。</p>
+
+  <div class="docs-hero-links">
+    <a href="#install" class="hero-btn-primary" id="hero-btn-start">阅读文档</a>
+    <a href="dashboard.html" class="hero-btn-secondary" id="hero-btn-dashboard">查看环境</a>
+    <a href="benchmark.html" class="hero-btn-secondary" id="hero-btn-report">查看评测</a>
+  </div>
+
+  <div class="home-workflow" id="home-workflow">
+    <div class="home-workflow-head">
+      <div>
+        <h2 id="workflow-title">实验与评测</h2>
+      </div>
+      <p id="workflow-lead">环境、算法运行和报告查看使用统一的配置与数据接口。</p>
+    </div>
+    <div class="workflow-grid">
+      <a href="dashboard.html" class="workflow-card">
+        <span class="workflow-index">01</span>
+        <strong id="workflow-env-title">实验环境</strong>
+        <p id="workflow-env-body">查看用户、候选臂、奖励类型、上下文特征与环境参数。</p>
+        <em id="workflow-env-action">查看环境</em>
+      </a>
+      <a href="runner.html" class="workflow-card">
+        <span class="workflow-index">02</span>
+        <strong id="workflow-run-title">实验运行</strong>
+        <p id="workflow-run-body">选择基线算法、随机种子和交互模式，运行本地实验。</p>
+        <em id="workflow-run-action">运行实验</em>
+      </a>
+      <a href="benchmark.html" class="workflow-card">
+        <span class="workflow-index">03</span>
+        <strong id="workflow-metric-title">评测报告</strong>
+        <p id="workflow-metric-body">比较 Reward、Regret、CTR、NDCG、运行时间与反馈状态。</p>
+        <em id="workflow-metric-action">查看报告</em>
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="stat-grid">
+    <div class="stat-card"><span class="stat-number">18</span><span class="stat-label" id="stat1-label">基线算法</span></div>
+    <div class="stat-card"><span class="stat-number">6</span><span class="stat-label" id="stat2-label">实验环境</span></div>
+    <div class="stat-card"><span class="stat-number">490+</span><span class="stat-label" id="stat3-label">测试</span></div>
+    <div class="stat-card"><span class="stat-number">3</span><span class="stat-label" id="stat4-label">交互模式</span></div>
+  </div>
+
+  <div class="home-section metric-lens-home">
+    <div class="home-section-head">
+      <h2 id="home-metrics-title">常用评测指标</h2>
+      <a href="benchmark.html" id="home-metrics-link">查看评测报告</a>
+    </div>
+    <div class="metric-lens-grid">
+      <div class="metric-lens-card"><span class="metric-arrow up">↑</span><strong>Reward</strong><p id="home-metric-reward">平均观测奖励；仅在奖励尺度一致的设置中比较。</p></div>
+      <div class="metric-lens-card"><span class="metric-arrow down">↓</span><strong>Regret</strong><p id="home-metric-regret">所选动作与 oracle 最优动作之间的奖励差距。</p></div>
+      <div class="metric-lens-card"><span class="metric-arrow binary">0/1</span><strong>CTR</strong><p id="home-metric-ctr">二元奖励中的正反馈比例，不用于连续奖励。</p></div>
+      <div class="metric-lens-card"><span class="metric-arrow zero">0</span><strong>Pending</strong><p id="home-metric-pending">评测结束时尚未释放的反馈数量。</p></div>
+    </div>
+  </div>
+
+  <!-- Features grid -->
+  <div class="docs-feature-grid" style="margin:28px 0 0">
+    <div class="feature-card">
+      <strong id="feat1-title">18 种基线算法</strong>
+      <p id="feat1-desc">包括经典、周期离线、用户聚类与神经 contextual bandit 方法，并使用统一接口。</p>
+    </div>
+    <div class="feature-card">
+      <strong id="feat2-title">6 种实验环境</strong>
+      <p id="feat2-desc">覆盖随机 MAB、线性、聚类、异质用户物品、真实数据和基准数据集。</p>
+    </div>
+    <div class="feature-card">
+      <strong id="feat3-title">评测与比较</strong>
+      <p id="feat3-desc">统一运行多个算法并汇总奖励、遗憾、排序和统计结果。</p>
+    </div>
+    <div class="feature-card">
+      <strong id="feat4-title">环境可视化</strong>
+      <p id="feat4-desc">查看特征几何、奖励分布、用户结构和数据处理过程。</p>
+    </div>
+    <div class="feature-card">
+      <strong id="feat5-title">命令行运行</strong>
+      <p id="feat5-desc">从命令行运行实验、消融和基线比较。</p>
+    </div>
+    <div class="feature-card">
+      <strong id="feat6-title">测试覆盖</strong>
+      <p id="feat6-desc">确定性测试覆盖主要算法、环境和评测协议。</p>
+    </div>
+  </div>
+
+  <!-- What is a contextual bandit -->
+  <div class="home-section">
+    <h2 id="home-cb-title">What is a Contextual Bandit?</h2>
+    <p class="section-body-p" id="home-cb-p1">A contextual bandit is a sequential decision problem: at each round <em>t</em>, the agent observes a context vector <strong>x</strong><sub>t</sub>, selects an arm <em>a</em><sub>t</sub> from a set of candidates, and receives a reward signal <em>r</em><sub>t</sub>. The goal is to minimise <em>regret</em> — the gap between the cumulative reward of the optimal policy and the agent's total reward.</p>
+    <p class="section-body-p" id="home-cb-p2">Unlike supervised learning, the agent only observes the reward for the arm it chose (partial feedback). Unlike full reinforcement learning, there is no state transition — each round is independent.</p>
+    <div class="callout callout-info">
+      <span class="callout-icon">📌</span>
+      <div>
+        <strong id="home-cb-where-title">Where it appears</strong>
+        <p id="home-cb-where-body">News recommendation, clinical trial design, online advertising, personalised pricing, A/B testing at scale, and any setting where you must learn from partial feedback while acting.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Algorithm families -->
+  <div class="home-section">
+    <h2 id="home-algo-title">Algorithm Families</h2>
+    <div class="algo-family-grid">
+      <div class="algo-family-card">
+        <h3><span id="algo-classical-title">Classical</span> <span class="badge badge-paper" id="algo-classical-badge">4 agents</span></h3>
+        <p id="algo-classical-desc">Non-contextual and linear methods that estimate rewards without latent user clustering.</p>
+        <ul>
+          <li>linucb — Linear UCB (Li et al., 2010)</li>
+          <li>ucb1 — Classic UCB (Auer et al., 2002)</li>
+          <li>egreedy — ε-Greedy (Sutton & Barto)</li>
+          <li>thompson — Thompson Sampling (1933)</li>
+        </ul>
+      </div>
+      <div class="algo-family-card">
+        <h3><span data-i18n-en="Periodic offline" data-i18n-zh="周期离线">Periodic offline</span> <span class="badge badge-paper" data-i18n-en="1 baseline" data-i18n-zh="1 个基线">1 baseline</span></h3>
+        <p data-i18n-en="A frozen task-item routing table rebuilt periodically from released feedback." data-i18n-zh="从已释放反馈周期性重建冻结的任务—物品路由表。">A frozen task-item routing table rebuilt periodically from released feedback.</p>
+        <ul>
+          <li>periodic_offline — Periodic Offline Route</li>
+        </ul>
+      </div>
+      <div class="algo-family-card">
+        <h3><span id="algo-clustering-title">Clustering</span> <span class="badge badge-paper" id="algo-clustering-badge">6 agents</span></h3>
+        <p id="algo-clustering-desc">Methods that model latent user groups and share observations across related users.</p>
+        <ul>
+          <li>club — CLUB (Gentile et al., ICML 2014)</li>
+          <li>sclub — SCLUB (Li et al., IJCAI 2019)</li>
+          <li>cofiba — (Li et al., SIGIR 2016)</li>
+          <li>locb — LOCB (Ban & He, WWW 2021)</li>
+          <li>unicorn — UNICORN (Li et al., ICLR 2025)</li>
+          <li>uniscorn — UNISCORN (Li et al., ICLR 2025)</li>
+        </ul>
+      </div>
+      <div class="algo-family-card">
+        <h3><span id="algo-neural-title">Neural</span> <span class="badge badge-new" id="algo-neural-badge">7 agents · torch</span></h3>
+        <p id="algo-neural-desc">Non-linear reward functions via deep networks. Use when the reward surface is complex.</p>
+        <ul>
+          <li>neural_ucb — NeuralUCB (Zhou et al., ICML 2020)</li>
+          <li>eenet — EENet (Ban et al., ICLR 2022)</li>
+          <li>neural_ts — NeuralTS (Zhang et al., ICLR 2021)</li>
+          <li>neural_epsilon — Neural ε-Greedy</li>
+          <li>cnn_ucb — CNN-UCB</li>
+          <li>cnn_ts — CNN-TS</li>
+          <li>cnn_epsilon — CNN ε-Greedy</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick teaser -->
+  <div class="home-section">
+    <h2 id="home-taste-title">30-second taste</h2>
+    <pre class="docs-code"><code>from bandit_lib import compare_agents
+
+results = compare_agents(
+    agent_names=["linucb", "club", "unicorn"],
+    env="clustering",
+    n_steps=5000,
+    n_runs=10,
+)
+# results.plot()            → regret curves with 95% CI
+# results.best_agent        → "unicorn"
+# results.summary_table()   → pandas DataFrame</code></pre>
+  </div>
+
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: INSTALLATION
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-install">
+  <div class="section-kicker" id="install-kicker">Installation</div>
+  <h2 id="install-title">Installation</h2>
+  <p class="section-lead" id="install-lead">Use the uv workspace for monorepo development, or pip editable installs for one package. Choose extras based on what you need.</p>
+
+  <h3 class="subsection-title">Requirements</h3>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th>Dependency</th><th>Minimum</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Python</td><td>3.9+</td><td>3.11 recommended for best performance</td></tr>
+        <tr><td>numpy</td><td>1.22+</td><td>Core linear-algebra operations</td></tr>
+        <tr><td>scipy</td><td>1.8+</td><td>Statistics and sparse matrices</td></tr>
+        <tr><td>matplotlib</td><td>3.5+</td><td>Visualization output</td></tr>
+        <tr><td>pandas</td><td>1.4+</td><td>Result DataFrames and real-data loading</td></tr>
+        <tr><td>PyTorch</td><td>1.12+ <em>(neural extra)</em></td><td>Required only for neural agents</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subsection-title">Install</h3>
+  <div class="install-tabs">
+    <button class="tab-btn active" data-tab="basic" type="button" id="tab-basic-label">Runtime</button>
+    <button class="tab-btn" data-tab="dev" type="button" id="tab-dev-label">Dev / Test</button>
+    <button class="tab-btn" data-tab="benchmark" type="button">Benchmark</button>
+    <button class="tab-btn" data-tab="neural" type="button" id="tab-neural-label">Neural</button>
+    <button class="tab-btn" data-tab="full" type="button" id="tab-full-label">Full</button>
+  </div>
+  <div class="tab-panel active" id="tab-panel-basic">
+    <pre class="docs-code"><code>pip install -e .</code></pre>
+    <p class="tab-note" id="tab-note-basic">Minimum runtime dependencies. Suitable for running all non-neural agents.</p>
+  </div>
+  <div class="tab-panel" id="tab-panel-dev">
+    <pre class="docs-code"><code>pip install -e ".[dev]"</code></pre>
+    <p class="tab-note" id="tab-note-dev">Adds pytest and ruff for contributors and CI pipelines.</p>
+  </div>
+  <div class="tab-panel" id="tab-panel-benchmark">
+    <pre class="docs-code"><code>uv sync --extra benchmark</code></pre>
+    <p class="tab-note">Installs the workspace's independently versioned <code>bandit-docker-eval</code> arena and <code>bandit-eval</code> CLI.</p>
+  </div>
+  <div class="tab-panel" id="tab-panel-neural">
+    <pre class="docs-code"><code>pip install -e ".[neural]"</code></pre>
+    <p class="tab-note" id="tab-note-neural">Adds PyTorch. Required for NeuralUCB, EENet, and CNN-based agents.</p>
+  </div>
+  <div class="tab-panel" id="tab-panel-full">
+    <pre class="docs-code"><code>uv sync --extra dev --extra dashboard --extra benchmark --extra neural</code></pre>
+    <p class="tab-note" id="tab-note-full">Everything: runtime, web app, test tools, arena, and neural extras.</p>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">💡</span>
+    <div>
+      <strong id="callout-tip-title">Python version</strong>
+      <p id="callout-tip-body">Python 3.9 or higher is recommended. Neural extras require a PyTorch wheel compatible with your CUDA version (or CPU-only).</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title">Verify installation</h3>
+  <pre class="docs-code"><code>python -c "import bandit_lib; print('OK')"
+# → OK
+
+python -c "from bandit_lib import compare_agents; print(compare_agents.__doc__[:60])"</code></pre>
+
+  <h3 class="subsection-title" id="install-troubleshooting-title">Troubleshooting</h3>
+  <div class="callout callout-note">
+    <span class="callout-icon">🔧</span>
+    <div>
+      <strong id="troubleshoot-torch-title">ImportError on torch</strong>
+      <p id="troubleshoot-torch-body">If you see <code>ModuleNotFoundError: No module named 'torch'</code> when importing a neural agent, run <code>pip install -e ".[neural]"</code> to install the optional dependency.</p>
+    </div>
+  </div>
+  <div class="callout callout-note">
+    <span class="callout-icon">🔧</span>
+    <div>
+      <strong id="troubleshoot-venv-title">Editable install not found after venv switch</strong>
+      <p id="troubleshoot-venv-body">Re-run <code>pip install -e .</code> inside the new virtual environment. The <code>-e</code> flag registers the package path for the current Python interpreter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: QUICK START
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-quickstart">
+  <div class="section-kicker" id="qs-kicker">Quick Start</div>
+  <h2 id="qs-title">Run your first experiment</h2>
+  <p class="section-lead" id="qs-lead">The API is designed around three patterns: compare agents, run a custom experiment, and study parameter sensitivity.</p>
+
+  <div class="docs-steps">
+
+    <div class="docs-step">
+      <div class="step-number">1</div>
+      <div class="step-body">
+        <strong id="step1-title">Compare multiple agents</strong>
+        <p id="step1-body">The quickest way to get a head-to-head comparison with regret curves and summary statistics.</p>
+        <pre class="docs-code"><code>from bandit_lib import compare_agents
+
+results = compare_agents(
+    agent_names=["linucb", "club", "sclub", "locb", "unicorn"],
+    env="clustering",
+    n_steps=5000,
+    n_runs=10,
+)
+print(results.summary_table())
+results.plot()                   # regret curves with 95% CI</code></pre>
+      </div>
+    </div>
+
+    <div class="docs-step">
+      <div class="step-number">2</div>
+      <div class="step-body">
+        <strong id="step2-title">Custom experiment with parameter overrides</strong>
+        <p id="step2-body">Pass per-agent hyperparameters and environment settings directly.</p>
+        <pre class="docs-code"><code>from bandit_lib import run_experiment
+
+result = run_experiment(
+    agents=["linucb", "ucb1", "egreedy", "thompson"],
+    env="synthetic",
+    n_steps=10000,
+    n_runs=5,
+    agent_params={
+        "linucb":  {"alpha": 2.0},
+        "egreedy": {"epsilon": 0.05},
+    },
+    env_params={"dim": 20, "n_arms": 10, "noise_std": 0.3},
+    plot=True,
+)</code></pre>
+      </div>
+    </div>
+
+    <div class="docs-step">
+      <div class="step-number">3</div>
+      <div class="step-body">
+        <strong id="step3-title">Ablation study</strong>
+        <p id="step3-body">Sweep a single hyperparameter across a range and see how performance changes.</p>
+        <pre class="docs-code"><code>from bandit_lib import run_ablation
+
+results = run_ablation(
+    agent_name="linucb",
+    param_name="alpha",
+    param_values=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0],
+    env="clustering",
+    n_steps=5000,
+    n_runs=5,
+)
+print(results.best_params)       # {"alpha": 1.0}</code></pre>
+      </div>
+    </div>
+
+    <div class="docs-step">
+      <div class="step-number">4</div>
+      <div class="step-body">
+        <strong id="step4-title">Exploration benchmark</strong>
+        <p id="step4-body">Automatically scan the recommended exploration range for each classical agent and report the best setting.</p>
+        <pre class="docs-code"><code>from bandit_lib.experiment.exploration import run_exploration_benchmark
+
+report = run_exploration_benchmark(
+    agents=["linucb", "ucb1", "egreedy", "thompson"],
+    env="synthetic",
+    n_steps=2000,
+    n_runs=3,
+)
+print(report.best_by_agent)
+# {"linucb": {"alpha": 1.0}, "ucb1": {"c": 1.5}, ...}</code></pre>
+      </div>
+    </div>
+
+    <div class="docs-step">
+      <div class="step-number">5</div>
+      <div class="step-body">
+        <strong id="step5-title">Config-builder API</strong>
+        <p id="step5-body">For reproducibility, checkpointing, and serialisation — build a config object first, then run it.</p>
+        <pre class="docs-code"><code>from bandit_lib import ExperimentConfig, ExperimentRunner
+
+config = ExperimentConfig.compare_agents(
+    agents=["linucb", "ucb1"],
+    env="synthetic",
+    n_steps=5000,
+    n_runs=3,
+)
+config.save("my_experiment.json")      # reproducible snapshot
+
+result = ExperimentRunner(config).run()
+result.export("results/my_run/")       # saves plots + JSON</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-note">
+    <span class="callout-icon">📝</span>
+    <div>
+      <strong id="callout-note-title">ExperimentRunner</strong>
+      <p id="callout-note-body">For reproducibility and checkpointing, prefer the config-builder pattern. Config objects can be serialized to JSON and re-loaded.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: AGENTS
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agents">
+  <div class="section-kicker" id="agents-kicker">Agents</div>
+  <h2 id="agents-title">Available Algorithms</h2>
+  <p class="section-lead" id="agents-lead">All agents implement a unified two-method interface. Swapping algorithms is a one-line change — no data pipeline modifications required.</p>
+
+  <div class="topic-links">
+    <a href="#agent-linucb">LinUCB</a>
+    <a href="#agent-ucb1">UCB1</a>
+    <a href="#agent-egreedy">Epsilon-Greedy</a>
+    <a href="#agent-thompson">Thompson Sampling</a>
+    <a href="#agents-offline-title">Periodic Offline Route</a>
+    <a href="#agent-club">CLUB</a>
+    <a href="#agent-sclub">SCLUB</a>
+    <a href="#agent-cofiba">COFIBA</a>
+    <a href="#agent-locb">LOCB</a>
+    <a href="#agent-unified">UniCorn / UniSCorn</a>
+    <a href="#agent-neural">Neural Bandits</a>
+  </div>
+
+  <pre class="docs-code"><code>from bandit_lib.agents import get_agent
+
+agent = get_agent("linucb", n_arms=10, dim=20, alpha=1.0)
+
+# At each round:
+arm    = agent.select_arm(context)          # context: np.ndarray [dim]
+reward = env.pull(arm)                      # scalar float
+agent.update(arm, reward, context)         # in-place model update</code></pre>
+
+  <!-- ── Classical ───────────────────────────────────────── -->
+  <h3 class="subsection-title" id="agents-classical-title">Classical Bandits</h3>
+  <p class="section-body-p" id="agents-classical-p">Classical agents are stateless across users and maintain a parametric reward model. They provide sub-linear cumulative regret under mild assumptions and are the fastest option in production. <strong>LinUCB</strong> is the workhorse of real-world contextual bandits — it powers major recommendation systems at LinkedIn, Yahoo!, and Alibaba.</p>
+
+  <div class="agent-table-wrap">
+    <table class="agent-table" id="table-classical">
+      <thead><tr><th id="th-key">Key</th><th id="th-name">Algorithm</th><th id="th-desc">Description</th><th id="th-paper">Reference</th></tr></thead>
+      <tbody>
+        <tr><td><code>linucb</code></td><td>Linear UCB</td><td id="desc-linucb">Maintains a per-arm ridge regression estimate θ̂ = A⁻¹b. Selects arm with highest x⊤θ̂ + α√(x⊤A⁻¹x).</td><td>Li et al., WWW 2010</td></tr>
+        <tr><td><code>ucb1</code></td><td>UCB1</td><td id="desc-ucb1">Context-free. Selects arm with highest μ̂ + c√(log t / n_a). Optimal O(√(KT log T)) regret for i.i.d. rewards.</td><td>Auer et al., 2002</td></tr>
+        <tr><td><code>egreedy</code></td><td>ε-Greedy</td><td id="desc-egreedy">With prob ε explores a random arm; otherwise exploits the greedy arm. Simple but no formal regret guarantee without ε decay.</td><td>Sutton &amp; Barto</td></tr>
+        <tr><td><code>thompson</code></td><td>Thompson Sampling</td><td id="desc-thompson">Maintains Gaussian posterior N(μ̂, σ²I) per arm. Samples θ̃ ~ posterior, selects argmax x⊤θ̃. Achieves Bayes-optimal regret.</td><td>Thompson, 1933</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4 class="minor-heading" id="linucb-depth-title">LinUCB in depth</h4>
+  <p class="section-body-p" id="linucb-depth-body">
+    LinUCB maintains a design matrix <strong>A</strong><sub>a</sub> = X<sub>a</sub>⊤X<sub>a</sub> + λI and a reward accumulator <strong>b</strong><sub>a</sub> = X<sub>a</sub>⊤r<sub>a</sub> for each arm a. After every observation the update is O(d) incremental (rank-1 update).
+    The exploitation term x⊤θ̂ represents how much reward the arm is expected to give based on current knowledge, while the exploration term α√(x⊤A⁻¹x) measures prediction uncertainty — larger when A is poorly conditioned (not enough data in this context direction).
+  </p>
+  <div class="callout callout-info">
+    <span class="callout-icon">📐</span>
+    <div>
+      <strong id="linucb-fail-title">When LinUCB can fail</strong>
+      <ul style="margin:6px 0 0;padding-left:18px;font-size:.88rem;line-height:1.7" id="linucb-fail-list">
+        <li id="linucb-fail-1"><strong>Misspecified contexts:</strong> If x does not contain the features that drive the reward, the linear assumption breaks down. Use neural agents instead.</li>
+        <li id="linucb-fail-2"><strong>Non-stationarity:</strong> LinUCB assumes a fixed θ*. For drifting rewards, use a sliding-window variant or add forgetting factor λ &gt; 1.</li>
+        <li id="linucb-fail-3"><strong>High-dimensional d ≫ T:</strong> A<sub>a</sub>⁻¹ becomes poorly conditioned. Apply PCA or use a lower-dimensional embedding before passing context.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h4 class="minor-heading" id="agents-params-classical-title">Key parameters — classical</h4>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th>Agent</th><th>Parameter</th><th>Default</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>linucb</code></td><td><code>alpha</code></td><td>1.0</td><td>Confidence ellipsoid half-width. Higher → more exploration. Tune via <code>bandit ablation</code>.</td></tr>
+        <tr><td><code>ucb1</code></td><td><code>c</code></td><td>1.41</td><td>UCB bonus multiplier (√2 is the theoretical default). Increase for noisier rewards.</td></tr>
+        <tr><td><code>egreedy</code></td><td><code>epsilon</code></td><td>0.1</td><td>Random exploration probability per round. Set to 0 for pure greedy; decay over time with <code>epsilon_decay</code>.</td></tr>
+        <tr><td><code>thompson</code></td><td><code>v</code></td><td>1.0</td><td>Posterior variance inflation — σ² = v²/n. Values &gt;1 over-explore but are safer when noise_std is unknown.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Periodic offline ── -->
+  <h3 class="subsection-title" id="agents-offline-title" data-i18n-en="Periodic Offline Baseline" data-i18n-zh="周期离线基线">Periodic Offline Baseline</h3>
+  <p class="section-body-p" data-i18n-html-en="<code>periodic_offline</code> approximates a common serving design: collect released outcomes, periodically rebuild an empirical routing table, and keep the deployed policy frozen between rebuilds. It stores only task-item, item, task, and global reward sums and counts. There is no confidence bonus or online parameter update between publications." data-i18n-html-zh="<code>periodic_offline</code> 近似一种常见的服务方式：收集已释放的反馈，周期性重建经验路由表，并在两次重建之间保持部署策略冻结。它只保存任务—物品、物品、任务和全局的奖励和与计数，不使用置信上界，也不在发布周期内更新决策参数。"><code>periodic_offline</code> approximates a common serving design: collect released outcomes, periodically rebuild an empirical routing table, and keep the deployed policy frozen between rebuilds. It stores only task-item, item, task, and global reward sums and counts. There is no confidence bonus or online parameter update between publications.</p>
+
+  <div class="agent-table-wrap">
+    <table class="agent-table" id="table-offline">
+      <thead><tr><th>Key</th><th data-i18n-en="Policy" data-i18n-zh="策略">Policy</th><th data-i18n-en="Fallback for unseen routes" data-i18n-zh="未见路由的回退">Fallback for unseen routes</th><th data-i18n-en="Update cost" data-i18n-zh="更新代价">Update cost</th></tr></thead>
+      <tbody>
+        <tr><td><code>periodic_offline</code></td><td data-i18n-en="Greedy over the last published empirical table" data-i18n-zh="在上一次发布的经验表上贪心选择">Greedy over the last published empirical table</td><td data-i18n-en="item mean → task mean → global mean → prior" data-i18n-zh="物品均值 → 任务均值 → 全局均值 → 先验">item mean → task mean → global mean → prior</td><td data-i18n-en="O(number of observed routes) per refit" data-i18n-zh="每次重建 O(已观测路由数)">O(number of observed routes) per refit</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="section-body-p" data-i18n-html-en="<strong>Two independent clocks:</strong> the environment feedback policy decides when outcomes are released; <code>update_interval</code> counts released interactions and decides when the agent publishes a table. A released batch is atomic and causes at most one publication after the whole batch. This baseline is not propensity-aware offline policy evaluation; use <code>replay</code> mode for logged-bandit OPE." data-i18n-html-zh="<strong>两个独立时钟：</strong>环境的 feedback policy 决定结果何时释放；<code>update_interval</code> 按已释放交互数计数，决定算法何时发布新表。一个释放批次是原子的，整批处理完后最多发布一次。该基线不是基于 propensity 的离线策略评估；历史 bandit 日志的 OPE 请使用 <code>replay</code> 模式。"><strong>Two independent clocks:</strong> the environment feedback policy decides when outcomes are released; <code>update_interval</code> counts released interactions and decides when the agent publishes a table. A released batch is atomic and causes at most one publication after the whole batch. This baseline is not propensity-aware offline policy evaluation; use <code>replay</code> mode for logged-bandit OPE.</p>
+
+  <!-- Clustering -->
+  <h3 class="subsection-title" id="agents-clustering-title">Clustering Bandits</h3>
+  <p class="section-body-p" id="agents-clustering-p1">
+    Clustering bandits exploit the assumption that users form <em>latent groups</em> with shared preferences. Rather than maintaining a separate model per user (expensive) or a single global model (inaccurate), they pool data from users believed to share the same θ*, yielding O(√(m T log T / K)) regret where K is the number of clusters and m the total users — a factor √(m/K) improvement over per-user LinUCB.
+  </p>
+  <p class="section-body-p" id="agents-clustering-p2">
+    <strong>Graph maintenance (CLUB family):</strong> A social confidence graph G = (V, E) is built where edge (u, v) exists iff |θ̂<sub>u</sub> − θ̂<sub>v</sub>| ≤ C<sub>t</sub> for a time-varying threshold C<sub>t</sub> = O(1/√t). Connected components of G define clusters. As data accumulates, edges are deleted (clusters split) until the graph converges to the true partition. This delete-only strategy ensures monotone convergence.
+  </p>
+  <p class="section-body-p" id="agents-clustering-p3">
+    <strong>Set maintenance (SCLUB family):</strong> Instead of a graph, a partition {S₁,…,S_k} is maintained. A user is assigned to a cluster whose representative passes a statistical test. Sets can both split and merge, giving finer-grained cluster boundaries at the cost of a slightly more complex update rule.
+  </p>
+  <p class="section-body-p" id="agents-clustering-p4"><strong>When to use:</strong> You have many users (≥100), each with few individual interactions (&lt;50), and you suspect users cluster into a small number of preference groups (e.g. news recommendation, e-commerce, music playlists). The environment's clustering view in the dashboard shows the actual θ geometry — use it to verify cluster structure before choosing a clustering agent.</p>
+
+  <div class="agent-table-wrap">
+    <table class="agent-table" id="table-clustering">
+      <thead><tr><th>Key</th><th id="th-name2">Algorithm</th><th id="th-desc2">Key mechanism</th><th id="th-paper2">Reference</th></tr></thead>
+      <tbody>
+        <tr><td><code>club</code></td><td>CLUB</td><td id="desc-club">Confidence-graph clustering. Builds edge (u,v) when estimates agree; deletes when estimates diverge. Runs one LinUCB per component.</td><td>Gentile et al., ICML 2014</td></tr>
+        <tr><td><code>sclub</code></td><td>SCLUB</td><td id="desc-sclub">Set-based CLUB. Maintains a partition instead of a graph; allows cluster merging after divergence is repaired. Finer-grained than CLUB.</td><td>Li et al., IJCAI 2019</td></tr>
+        <tr><td><code>cofiba</code></td><td>COFIBA</td><td id="desc-cofiba">Bi-partite clustering: alternates between user-cluster and item-cluster updates, capturing both sides of the recommendation matrix.</td><td>Li et al., SIGIR 2016</td></tr>
+        <tr><td><code>locb</code></td><td>LOCB</td><td id="desc-locb">Local clustering: each user estimates its own neighbourhood of similar users instead of one global partition, which helps when user clusters overlap.</td><td>Ban &amp; He, WWW 2021</td></tr>
+        <tr><td><code>unicorn</code></td><td>UNICORN <span class="badge badge-new">ICLR 2025</span></td><td id="desc-unicorn">Unified graph+set approach with tighter O(√(T log T)) instance-dependent regret bound; provably recovers all prior CLUB variants as special cases.</td><td>Li et al., ICLR 2025</td></tr>
+        <tr><td><code>uniscorn</code></td><td>UNISCORN <span class="badge badge-new">ICLR 2025</span></td><td id="desc-uniscorn">Unified SCLUB with dynamic cluster management; lower memory footprint and near-optimal gap-dependent regret in non-stationarity scenarios.</td><td>Li et al., ICLR 2025</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">💡</span>
+    <div>
+      <strong id="agents-clustering-choose-title">Choosing the right clustering agent</strong>
+      <p id="agents-clustering-choose-body">Start with <code>club</code> as a reliable baseline. Use <code>unicorn</code> when you have dense user graphs (social networks). Use <code>sclub</code> when clusters have irregular shapes. Use <code>cofiba</code> when items have distinct latent types (e.g. movies: action/romance/documentary). Use <code>locb</code> when users are anonymous or user features are unavailable.</p>
+    </div>
+  </div>
+
+  <!-- ── Neural ──────────────────────────────────────────── -->
+  <h3 class="subsection-title" id="agents-neural-title">Neural Bandits</h3>
+  <p class="section-body-p" id="agents-neural-p1">
+    Neural agents replace the linear reward model r = x⊤θ with a deep network f(x; W). They can capture non-linear reward functions (e.g. interaction effects, non-Euclidean similarity) and learn rich feature representations end-to-end. The trade-off is higher sample complexity and training cost.
+  </p>
+  <p class="section-body-p" id="agents-neural-p2">
+    <strong>Architecture:</strong> All neural agents use a configurable MLP backbone (default: 2 hidden layers × 100 units, ReLU activation) followed by a scalar output head. The backbone is shared for the exploitation estimate; exploration heads differ by algorithm. Training uses Adam with a replay buffer of recent interactions.
+  </p>
+  <p class="section-body-p" id="agents-neural-p3">
+    <strong>NeuralUCB exploration bonus:</strong> The UCB bonus is computed via the NTK gradient norm — ‖∇<sub>W</sub> f(x; W)‖<sub>Z</sub> where Z is the gram matrix of past gradients. This tracks how "novel" a context is relative to the training distribution, giving larger bonuses where the network has seen little data. The bonus is expensive (O(p²) in parameters), but remains tractable for last-layer-only approximations.
+  </p>
+  <p class="section-body-p" id="agents-neural-p4">
+    <strong>Training frequency:</strong> By default, networks are retrained every <code>train_freq=50</code> rounds on a batch of <code>batch_size=64</code> interactions. Reduce <code>train_freq</code> for faster adaptation (lower regret, higher compute). EENet trains two heads in parallel — the exploration head is frozen during exploitation and vice versa, preventing gradient interference.
+  </p>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong id="agents-neural-pytorch-title">PyTorch required</strong>
+      <p id="agents-neural-pytorch-body">Install neural extras with <code>pip install -e ".[neural]"</code>. CUDA is automatically detected; use <code>device="cpu"</code> to force CPU. Neural agents require ≥500 interactions before their bonus becomes meaningful.</p>
+    </div>
+  </div>
+
+  <div class="agent-table-wrap">
+    <table class="agent-table" id="table-neural">
+      <thead><tr><th>Key</th><th id="th-name3">Algorithm</th><th id="th-desc3">Core idea</th><th id="th-paper3">Reference</th></tr></thead>
+      <tbody>
+        <tr><td><code>neural_ucb</code></td><td>NeuralUCB</td><td id="desc-neural_ucb">MLP backbone + UCB bonus via NTK gradient norm of last layer. Provably sub-linear regret under NTK assumptions.</td><td>Zhou et al., ICML 2020</td></tr>
+        <tr><td><code>eenet</code></td><td>EENet</td><td id="desc-eenet">Dual-head: exploitation head trained on rewards, exploration head trained on uncertainty signal. No manual bonus tuning.</td><td>Ban et al., ICLR 2022</td></tr>
+        <tr><td><code>neural_ts</code></td><td>NeuralTS</td><td id="desc-neural_ts">Thompson sampling with neural tangent features: each arm's score is drawn from N(f(x), ν² g(x)ᵀZ⁻¹g(x)), Z = diagonal Gram matrix of gradients.</td><td>Zhang et al., ICLR 2021</td></tr>
+        <tr><td><code>neural_epsilon</code></td><td>Neural ε-Greedy</td><td id="desc-neural_epsilon">ε-Greedy with MLP reward predictor. Simplest neural baseline; no bonus computation overhead.</td><td>—</td></tr>
+        <tr><td><code>cnn_ucb</code></td><td>CNN-UCB</td><td id="desc-cnn_ucb">Convolutional encoder for 2D grid or image contexts, followed by UCB bonus via gradient norm. Ideal for visual bandit tasks.</td><td>Ban et al., 2021</td></tr>
+        <tr><td><code>cnn_ts</code></td><td>CNN-TS</td><td id="desc-cnn_ts">CNN encoder + Thompson Sampling posterior. Best for structured visual inputs where arm features are spatial (images, maps).</td><td>Ban et al., 2021</td></tr>
+        <tr><td><code>cnn_epsilon</code></td><td>CNN ε-Greedy</td><td data-i18n-html-en="CNN encoder plus epsilon-greedy exploration. Lowest-overhead visual baseline when you want to test representation quality before adding uncertainty estimates." data-i18n-html-zh="CNN 编码器加 epsilon-greedy 探索。适合先验证视觉表征是否有效，再决定是否引入 UCB / TS 不确定性估计。">CNN encoder plus epsilon-greedy exploration. Lowest-overhead visual baseline when you want to test representation quality before adding uncertainty estimates.</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4 class="minor-heading">Neural agent hyperparameters</h4>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th>Parameter</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>hidden_sizes</code></td><td>[100, 100]</td><td>MLP layer widths. Deeper networks capture more complex rewards but need more data.</td></tr>
+        <tr><td><code>train_freq</code></td><td>50</td><td>Retrain every N rounds. Lower = faster adaptation, higher compute.</td></tr>
+        <tr><td><code>batch_size</code></td><td>64</td><td>Mini-batch size from replay buffer.</td></tr>
+        <tr><td><code>lr</code></td><td>1e-3</td><td>Adam learning rate. Reduce to 1e-4 for large networks.</td></tr>
+        <tr><td><code>buffer_size</code></td><td>10000</td><td>Max interactions stored for replay. Reduces memory in long-horizon tasks.</td></tr>
+        <tr><td><code>reg_lambda</code></td><td>1.0</td><td>L2 regularisation on last-layer weights. Stabilises bonus computation.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: ENVIRONMENTS
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-envs">
+  <div class="section-kicker" id="envs-kicker">Environments</div>
+  <h2 id="envs-title">Bandit Worlds</h2>
+  <p class="section-lead" id="envs-lead">Each environment models a different real-world feedback scenario. All share the same <code>step(user, items) → (arm, reward)</code> interface and implement a deterministic seeded replay, making results fully reproducible.</p>
+
+  <div class="topic-links">
+    <a href="#setting-mab">Basic MAB</a>
+    <a href="#setting-linear">Linear Contextual</a>
+    <a href="#setting-clustering">User Clustering</a>
+    <a href="#setting-heterogeneous">Heterogeneous Items</a>
+    <a href="#setting-realdata">Logged / Real Data</a>
+    <a href="#data-pipeline">Data Pipeline</a>
+  </div>
+
+  <div class="env-cards">
+    <a href="#setting-mab" class="env-card env-card-link" data-section="section-setting-mab">
+      <div class="env-card-head"><span class="env-tag">mab</span><h3 data-i18n-en="Basic MAB" data-i18n-zh="基础 MAB">Basic MAB</h3></div>
+      <p data-i18n-html-en="Each arm has a fixed mean reward and there is <em>no informative context</em>. The environment returns a dummy all-ones feature matrix only to satisfy the shared framework interface. This is the cleanest reward-only sanity check for <code>ucb1</code> and <code>egreedy</code>." data-i18n-html-zh="每个臂都有一个固定奖励均值，而且<strong>没有有效上下文</strong>。环境只返回一个全 1 的 dummy 特征矩阵，以适配统一接口。这是检验 <code>ucb1</code>、<code>egreedy</code> 等 reward-only 算法的最干净 setting。">Each arm has a fixed mean reward and there is <em>no informative context</em>. The environment returns a dummy all-ones feature matrix only to satisfy the shared framework interface. This is the cleanest reward-only sanity check for <code>ucb1</code> and <code>egreedy</code>.</p>
+      <div class="formula-inline">$$r_t(a) \sim \mathcal{D}(\mu_a), \qquad \mu_a \text{ fixed over time}$$</div>
+      <div class="env-params"><span class="param-chip">reward_distribution</span><span class="param-chip">arm_means</span><span class="param-chip">mean_distribution</span></div>
+    </a>
+    <a href="#setting-linear" class="env-card env-card-link" data-section="section-setting-linear">
+      <div class="env-card-head"><span class="env-tag">synthetic</span><h3 id="env1-title">Synthetic Linear</h3></div>
+      <p id="env1-desc">Each arm has a hidden preference vector θ ∈ ℝ<sup>d</sup>. A context x<sub>t</sub> ∈ ℝ<sup>d</sup> is drawn i.i.d. each round from a configurable distribution. Reward is a noisy linear function of context and arm preference. Ideal for isolating exploration behaviour in a controlled setting.</p>
+      <div class="formula-inline">$$r_t(a) = \mathbf{x}_t^\top \boldsymbol{\theta}_a + \varepsilon_t, \quad \varepsilon_t \sim \mathcal{N}(0, \sigma^2)$$</div>
+      <div class="env-params"><span class="param-chip">n_arms</span><span class="param-chip">dim</span><span class="param-chip">theta_distribution</span><span class="param-chip">noise_std</span></div>
+    </a>
+    <a href="#setting-clustering" class="env-card env-card-link" data-section="section-setting-clustering">
+      <div class="env-card-head"><span class="env-tag">clustering</span><h3 id="env2-title">User Clustering</h3></div>
+      <p id="env2-desc">Users belong to K latent clusters. Users within the same cluster share a preference vector θ<sub>c</sub>. Items (arms) have feature vectors x<sub>a</sub> drawn from a configurable distribution. Each round, a user u<sub>t</sub> arrives, items are sampled from the pool, and the agent must recommend an arm without knowing the user's cluster.</p>
+      <div class="formula-inline">$$r_t(a \mid u_t) = \mathbf{x}_{t,a}^\top \boldsymbol{\theta}_{c(u_t)} + \varepsilon_t$$</div>
+      <div class="env-params"><span class="param-chip">n_users</span><span class="param-chip">n_clusters</span><span class="param-chip">item_distribution</span></div>
+    </a>
+    <a href="#setting-heterogeneous" class="env-card env-card-link" data-section="section-setting-heterogeneous">
+      <div class="env-card-head"><span class="env-tag">heterogeneous</span><h3 id="env3-title">Heterogeneous Items</h3></div>
+      <p id="env3-desc">A bi-partite structure where both users and items belong to clusters. The preference matrix θ<sub>u,i</sub> is indexed by both user-cluster and item-cluster, creating a tensor of preferences. Items from the same item-cluster have correlated feature geometry, enabling partial generalisation across arms.</p>
+      <div class="formula-inline">$$r_t(a \mid u_t) = \mathbf{x}_{t,a}^\top \boldsymbol{\theta}_{c_u(u_t),\,c_i(a)} + \varepsilon_t$$</div>
+      <div class="env-params"><span class="param-chip">n_user_clusters</span><span class="param-chip">n_item_clusters</span><span class="param-chip">partial_agreement</span></div>
+    </a>
+    <a href="#setting-realdata" class="env-card env-card-link" data-section="section-setting-realdata">
+      <div class="env-card-head"><span class="env-tag">real_data</span><h3 id="env4-title">Real-World Data</h3></div>
+      <p id="env4-desc">A thin bandit wrapper over any tabular dataset. Rows become rounds; a designated reward column becomes the feedback signal; remaining columns become the context vector. Supports both logged-reward replay and full-interaction mode.</p>
+      <div class="env-params"><span class="param-chip">dataset_path</span><span class="param-chip">context_cols</span><span class="param-chip">reward_col</span></div>
+    </a>
+    <a href="#data-pipeline" class="env-card env-card-link" data-section="section-data-pipeline">
+      <div class="env-card-head"><span class="env-tag">bandit_dataset</span><h3 data-i18n-en="Official Benchmark Datasets" data-i18n-zh="官方基准数据集">Official Benchmark Datasets</h3></div>
+      <p data-i18n-html-en="Wraps the official-style loaders in <code>data/bandit_datasets.py</code>, including MNIST, CIFAR-10, NotMNIST, Yelp, and MovieLens. Each round already comes with per-arm contexts and a reward vector, so this setting is ideal for reproducing CNN and neural-bandit baselines." data-i18n-html-zh="包装 <code>data/bandit_datasets.py</code> 里的官方风格 loader，包括 MNIST、CIFAR-10、NotMNIST、Yelp、MovieLens。每轮天然给出按臂组织的 context 与 reward 向量，因此特别适合复现实验论文中的 CNN / neural bandit baseline。">Wraps the official-style loaders in <code>data/bandit_datasets.py</code>, including MNIST, CIFAR-10, NotMNIST, Yelp, and MovieLens. Each round already comes with per-arm contexts and a reward vector, so this setting is ideal for reproducing CNN and neural-bandit baselines.</p>
+      <div class="env-params"><span class="param-chip">dataset</span><span class="param-chip">data_dir</span><span class="param-chip">dataset_kwargs</span></div>
+    </a>
+  </div>
+
+  <!-- ── Synthetic deep-dive ─────────────────────────────── -->
+  <h3 class="subsection-title" id="env-synthetic-philosophy-title">Synthetic Linear — design philosophy</h3>
+  <p class="section-body-p" id="env-synthetic-philosophy-p1">
+    The synthetic environment deliberately separates <em>what the agent knows</em> (context x<sub>t</sub>) from <em>what the environment hides</em> (arm parameters θ<sub>a</sub>). This clean separation lets you measure pure exploration efficiency without confounding from feature engineering.
+  </p>
+  <p class="section-body-p" id="env-synthetic-philosophy-p2">
+    <strong>Context generation:</strong> At each round, x<sub>t</sub> is sampled from the chosen <code>context_distribution</code> (default: uniform on the unit sphere). The magnitude of x<sub>t</sub> is normalised to 1 so that rewards are bounded and α tuning generalises across dimensions. You can freeze the context distribution for reproducible single-context benchmarks using <code>context_seed</code>.
+  </p>
+  <p class="section-body-p" id="env-synthetic-philosophy-p3">
+    <strong>Arm parameter sampling:</strong> Each θ<sub>a</sub> is drawn once at environment creation from <code>theta_distribution</code>. The resulting reward landscape is fixed throughout the episode (stationary). For non-stationary benchmarks, use <code>drift_rate=0.01</code> to add a Gaussian walk to θ every round.
+  </p>
+
+  <!-- ── Clustering deep-dive ──────────────────────────── -->
+  <h3 class="subsection-title" id="env-clustering-how-title">User Clustering — how the environment works</h3>
+  <p class="section-body-p" id="env-clustering-how-p1">
+    At construction, <code>n_users</code> users are assigned to one of <code>n_clusters</code> clusters uniformly at random (or according to <code>cluster_distribution</code> for imbalanced sizes). Each cluster k is assigned a preference vector θ<sub>k</sub> ~ <code>theta_distribution</code>. Users within the same cluster share this vector.
+  </p>
+  <p class="section-body-p" id="env-clustering-how-p2">
+    <strong>Item pool:</strong> A pool of <code>total_arms</code> items is drawn at environment creation. Each round, <code>n_arms</code> items are sampled without replacement to form the candidate set. The item features x<sub>a</sub> follow <code>item_distribution</code>. This dynamic arm set makes the problem harder for algorithms that cache arm-level statistics.
+  </p>
+  <p class="section-body-p" id="env-clustering-how-p3">
+    <strong>Cluster detection signal:</strong> The "gap" between clusters — min<sub>k≠l</sub>‖θ<sub>k</sub>−θ<sub>l</sub>‖ — controls how easily a clustering agent can distinguish groups. The dashboard shows the θ-geometry scatter plot; widely separated clusters are easier to recover. Increase <code>n_clusters</code> or reduce <code>dim</code> to widen the gap.
+  </p>
+
+  <!-- ── Real-world data deep-dive ─────────────────────── -->
+  <h3 class="subsection-title" id="env-realdata-guide-title">Real-World Data — feature extraction guide</h3>
+  <p class="section-body-p" id="env-realdata-guide-p1">
+    The <code>real_data</code> environment bridges your production data and the bandit framework. The key challenge is converting raw, heterogeneous features (categorical IDs, timestamps, sparse embeddings) into a fixed-size dense context vector x ∈ ℝ<sup>d</sup> that a linear or neural agent can consume.
+  </p>
+  <p class="section-body-p" id="env-realdata-guide-p2">
+    <strong>Step 1 — Identify context sources.</strong> Context should capture information that predicts reward <em>before</em> the arm is chosen. Typical sources:
+  </p>
+  <ul class="section-list" id="env-realdata-guide-list">
+    <li id="env-realdata-li1"><strong>User features:</strong> demographic attributes (age-bucket, region), historical engagement statistics (click-rate, session length), embedding from a user tower model</li>
+    <li id="env-realdata-li2"><strong>Item features:</strong> categorical attributes (genre, brand), popularity statistics, content embedding from a pre-trained encoder (BERT, ResNet)</li>
+    <li id="env-realdata-li3"><strong>Session features:</strong> time of day, device type, query terms, recently viewed items</li>
+    <li id="env-realdata-li4"><strong>Cross features:</strong> user × item interactions (past CTR on this item category), collaborative filtering signals</li>
+  </ul>
+  <p class="section-body-p" id="env-realdata-guide-p3">
+    <strong>Step 2 — Encode categoricals.</strong> One-hot encode low-cardinality categories (&lt;50 values). For high-cardinality IDs (user IDs, item IDs), use pre-trained embeddings or hashing tricks (dimension 16–64). Timestamps: extract hour-of-day, day-of-week as sinusoidal encodings sin(2πh/24), cos(2πh/24) to preserve cyclicity.
+  </p>
+  <p class="section-body-p" id="env-realdata-guide-p4">
+    <strong>Step 3 — Normalise numerics.</strong> StandardScaler (mean 0, std 1) prevents large-magnitude features from dominating the dot product x⊤θ. Apply on training data; store scaler and reapply at inference. For sparse features, min-max scaling to [0, 1] is preferred.
+  </p>
+  <p class="section-body-p" id="env-realdata-guide-p5">
+    <strong>Step 4 — Decide: disjoint vs. hybrid model.</strong> If contexts are user-level (same x for all arms), use a disjoint LinUCB — one θ per arm. If contexts include arm features (e.g. item embeddings), use a hybrid LinUCB that learns a shared component across arms plus an arm-specific residual.
+  </p>
+
+  <pre class="docs-code"><code>import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from bandit_lib.envs import RealDataEnv
+
+df = pd.read_csv("clicks.csv")
+
+# Feature engineering
+context_cols = [
+    "user_age_bucket",      # already one-hot encoded (0/1)
+    "user_session_ctr",     # numeric, normalised below
+    "item_popularity",      # numeric
+    "item_embedding_0",     # ... item_embedding_63  (64-dim)
+    "hour_sin", "hour_cos", # cyclic time encoding
+]
+reward_col = "clicked"      # binary 0/1
+
+scaler = StandardScaler()
+df[context_cols] = scaler.fit_transform(df[context_cols])
+
+env = RealDataEnv(
+    df=df,
+    context_cols=context_cols,
+    reward_col=reward_col,
+    arm_col="item_id",       # each unique item is an arm
+    user_col="user_id",
+    mode="replay",           # replay logged actions
+)
+
+# The environment now streams (context, reward) pairs
+# exactly as in the synthetic case — no other code changes.</code></pre>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">💡</span>
+    <div>
+      <strong>Counterfactual logging pitfall</strong>
+      <p>In replay mode, you only observe reward for the arm that was logged — not for counterfactual arms. This is the <em>partial-feedback</em> problem. Use Inverse Propensity Scoring (IPS) or Doubly Robust (DR) estimators when evaluating off-policy agents on logged data, rather than naive accuracy on observed reward.</p>
+    </div>
+  </div>
+
+  <!-- ── DataPipeline ────────────────────────────────────── -->
+  <h3 class="subsection-title">DataPipeline — automatic feature preprocessing</h3>
+  <p class="section-body-p">
+    The <code>DataPipeline</code> class wraps the feature engineering steps above into a scikit-learn–compatible transformer that is automatically applied inside the environment. Each transformation step is recorded with its before/after statistics and visualised in the dashboard's "Data pipeline" panel.
+  </p>
+  <pre class="docs-code"><code>from bandit_lib.data import DataPipeline
+
+pipe = DataPipeline([
+    ("impute",  SimpleImputer(strategy="mean")),
+    ("scale",   StandardScaler()),
+    ("pca",     PCA(n_components=32)),        # optional dim reduction
+])
+
+env = RealDataEnv(df=df, pipeline=pipe, ...)</code></pre>
+  <p class="section-body-p">
+    The pipeline logs input shape, output shape, explained-variance ratio (for PCA), and per-step latency. All of this appears in the dashboard under the "Data pipeline" card, letting you diagnose feature distribution shifts at a glance.
+  </p>
+
+  <!-- ── Distribution families ─────────────────────────── -->
+  <h3 class="subsection-title">Distribution families at a glance</h3>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th>Family</th><th>Shape</th><th>Best for</th><th>Cluster separation</th></tr></thead>
+      <tbody>
+        <tr><td><code>normal</code></td><td>Spherical Gaussian N(0, I)</td><td>Default baseline, maximum entropy</td><td>Low (overlapping clusters)</td></tr>
+        <tr><td><code>uniform</code></td><td>Uniform on [-1,1]<sup>d</sup></td><td>Bounded context; uniform arm difficulty</td><td>Medium</td></tr>
+        <tr><td><code>gmm</code></td><td>K-component Gaussian mixture</td><td>Visible cluster structure; best for demos and visual debugging</td><td>High (well-separated)</td></tr>
+        <tr><td><code>sparse</code></td><td>Heavy-tailed, 90% zeros</td><td>Few highly rewarding arms; simulates niche preferences</td><td>Low–medium</td></tr>
+        <tr><td><code>hypercube</code></td><td>Vertices of {±1}<sup>d</sup></td><td>Combinatorial reward structure; each arm prefers a different dimension</td><td>High (orthogonal clusters)</td></tr>
+        <tr><td><code>correlated</code></td><td>Block-correlated Gaussian</td><td>Arm reward correlations; tests generalisation across correlated arms</td><td>Medium (block structure)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subsection-title">Creating an environment programmatically</h3>
+  <pre class="docs-code"><code>from bandit_lib.envs import get_env
+
+env = get_env(
+    "clustering",
+    n_users=200,
+    n_clusters=4,
+    dim=20,
+    total_arms=50,
+    theta_distribution="gmm",   # visible cluster structure
+    item_distribution="sparse",  # niche item preferences
+    noise_std=0.1,
+    seed=42,
+)
+
+for step in range(5000):
+    user, items = env.next_round()
+    arm    = agent.select_arm(items[user])   # context = item feature
+    reward = env.pull(user, arm)
+    agent.update(arm, reward, items[user])</code></pre>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">🎛️</span>
+    <div>
+      <strong id="callout-dist-title">Tip: use the dashboard to inspect your environment</strong>
+      <p id="callout-dist-body">Open <a href="dashboard.html">dashboard.html</a> after starting the server. The scatter plot shows θ-space geometry; the heatmap shows inter-cluster similarity. If clusters are not visually separable, increase <code>cluster_gap</code> or switch to <code>theta_distribution="gmm"</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: BASIC MAB SETTING
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-setting-mab">
+  <div class="section-kicker" data-i18n-en="Setting" data-i18n-zh="设定">Setting</div>
+  <h2 data-i18n-en="Basic MAB Setting" data-i18n-zh="基础 MAB 设定">Basic MAB Setting</h2>
+  <p class="section-lead" data-i18n-en="This is the classic reward-only multi-armed bandit: each arm has a fixed mean reward, the agent observes no useful context, and learning happens purely through arm pulls and observed rewards." data-i18n-zh="这是最经典的 reward-only multi-armed bandit：每个臂都有固定奖励均值，智能体观察不到有用上下文，只能通过拉臂和看到的奖励来学习。">This is the classic reward-only multi-armed bandit: each arm has a fixed mean reward, the agent observes no useful context, and learning happens purely through arm pulls and observed rewards.</p>
+
+  <h3 class="subsection-title" data-i18n-en="Formal Definition" data-i18n-zh="形式化定义">Formal Definition</h3>
+  <div class="formula-box">
+    <div class="formula-inline">$$r_t(a) \sim \mathcal{D}(\mu_a), \qquad a_t = \arg\max_a \text{policy}_t(a), \qquad \mu_a \text{ fixed}$$</div>
+    <p class="lang-en">The environment fixes an unknown mean reward \(\mu_a\) for every arm \(a\). At round \(t\), the agent chooses one arm and only observes the sampled reward for that chosen arm. Regret is measured against the best arm mean \(\max_a \mu_a\), not against the sampled reward of all arms.</p>
+    <p class="lang-zh">环境会为每个臂 \(a\) 固定一个未知均值 \(\mu_a\)。在第 \(t\) 轮，智能体选择一个臂，并且只能看到这个被选中臂的采样奖励。遗憾（regret）是相对于最优臂均值 \(\max_a \mu_a\) 计算的，而不是和所有臂的采样奖励逐轮比较。</p>
+  </div>
+
+  <h3 class="subsection-title" data-i18n-en="How It Is Implemented Here" data-i18n-zh="本仓库里的实现方式">How It Is Implemented Here</h3>
+  <div class="detail-grid">
+    <div class="detail-card">
+      <strong data-i18n-en="Environment name: `mab`" data-i18n-zh="环境名：`mab`">Environment name: `mab`</strong>
+      <p class="lang-en">The new `StochasticMABEnv` samples or accepts fixed `arm_means`, and then draws rewards from `bernoulli`, `gaussian`, or `deterministic` distributions. The means are stationary for the entire run.</p>
+      <p class="lang-zh">新增的 `StochasticMABEnv` 会采样或直接接收固定的 `arm_means`，然后按 `bernoulli`、`gaussian` 或 `deterministic` 分布生成奖励。整个实验过程中这些均值保持不变。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="Dummy context by design" data-i18n-zh="刻意使用 dummy context">Dummy context by design</strong>
+      <p class="lang-en">The environment returns an all-ones feature matrix only to satisfy the shared environment interface. The reward does not depend on those features. That means `ucb1` and `egreedy` are the natural fit; `linucb` and `thompson` can still be used as degenerate sanity checks, but clustering and neural methods are not informative here.</p>
+      <p class="lang-zh">环境会返回一个全 1 特征矩阵，仅仅是为了兼容统一接口；奖励本身并不依赖这些特征。因此这个 setting 最适合 `ucb1` 和 `egreedy`；`linucb`、`thompson` 可以当作退化 sanity check 使用，但聚类类和神经网络类算法在这里通常没有信息可学。</p>
+    </div>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Setting knob</th><th>Meaning</th><th>Why it matters</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_arms</code></td><td>Number of available arms.</td><td>Controls exploration difficulty and gap-identification cost.</td></tr>
+          <tr><td><code>reward_distribution</code></td><td><code>bernoulli</code>, <code>gaussian</code>, or <code>deterministic</code>.</td><td>Bernoulli is the textbook MAB; Gaussian is convenient when you want smoother continuous rewards.</td></tr>
+          <tr><td><code>arm_means</code></td><td>Explicit per-arm expected rewards.</td><td>Best for reproducible demos or when you want a controlled reward gap.</td></tr>
+          <tr><td><code>mean_distribution</code></td><td>How means are sampled when not specified.</td><td><code>beta</code> gives bounded means; <code>fixed_gap</code> is ideal for theory-style regret illustrations.</td></tr>
+          <tr><td><code>mean_distribution_params</code></td><td>Parameters such as <code>a</code>, <code>b</code>, <code>best_mean</code>, and <code>gap</code>.</td><td>Lets you control reward sparsity and how easy it is to identify the best arm.</td></tr>
+          <tr><td><code>dim</code></td><td>Dummy feature dimension returned to the framework.</td><td>Does not change the reward process; it only exists for interface compatibility.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>含义</th><th>为什么重要</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_arms</code></td><td>可选臂数量。</td><td>决定探索难度，以及识别最优臂需要付出的代价。</td></tr>
+          <tr><td><code>reward_distribution</code></td><td><code>bernoulli</code>、<code>gaussian</code> 或 <code>deterministic</code>。</td><td>Bernoulli 是教科书里的标准 MAB；Gaussian 更适合连续奖励、曲线也更平滑。</td></tr>
+          <tr><td><code>arm_means</code></td><td>显式给定每个臂的期望奖励。</td><td>适合可复现实验演示，或者你想手动控制 reward gap 时。</td></tr>
+          <tr><td><code>mean_distribution</code></td><td>未显式指定均值时的采样方式。</td><td><code>beta</code> 适合有界均值；<code>fixed_gap</code> 特别适合做理论型 regret 示意。</td></tr>
+          <tr><td><code>mean_distribution_params</code></td><td>例如 <code>a</code>、<code>b</code>、<code>best_mean</code>、<code>gap</code> 等参数。</td><td>用于控制奖励稀疏程度，以及最优臂是否容易被识别。</td></tr>
+          <tr><td><code>dim</code></td><td>框架接口返回的 dummy 特征维度。</td><td>不会改变奖励过程，只是为了兼容统一接口。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <pre class="docs-code"><code>from bandit_lib import run_experiment
+
+result = run_experiment(
+    agents=["ucb1", "egreedy"],
+    env="mab",
+    n_steps=2000,
+    n_runs=5,
+    n_arms=10,
+    dim=1,
+    env_params={
+        "reward_distribution": "bernoulli",
+        "mean_distribution": "fixed_gap",
+        "mean_distribution_params": {"best_mean": 0.8, "gap": 0.15},
+    },
+)</code></pre>
+
+  <div class="callout callout-note">
+    <span class="callout-icon">🧪</span>
+    <div>
+      <strong data-i18n-en="Best use case" data-i18n-zh="最合适的用途">Best use case</strong>
+      <p class="lang-en">Use this page and environment when you want to teach exploration from first principles, validate regret plots, or benchmark context-free baselines before moving to contextual settings.</p>
+      <p class="lang-zh">如果你想从第一性原理讲清楚探索、验证 regret 曲线是否正常，或者先把 context-free baseline 跑稳再进入 contextual setting，这个页面和环境是最合适的起点。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: LINEAR CONTEXTUAL SETTING
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-setting-linear">
+  <div class="section-kicker" data-i18n-en="Contextual Linear" data-i18n-zh="上下文线性">Contextual Linear</div>
+  <h2 data-i18n-en="Contextual Linear Bandit" data-i18n-zh="上下文线性 Bandit">Contextual Linear Bandit</h2>
+  <p class="section-lead" data-i18n-en="Base reward model: r = theta^T x + noise. All contextual variants (single-user, clustering, heterogeneous) share this linear structure. The key design choices are the theta distribution (how arms/users differ) and the context distribution (what the agent observes)." data-i18n-zh="基础奖励模型：r = theta^T x + noise。所有上下文变体（单用户、聚类、异质）共享这个线性结构。关键设计选择是 theta 分布（arm/用户的差异方式）和 context 分布（智能体观察到的内容）。">Base reward model: r = theta^T x + noise. All contextual variants (single-user, clustering, heterogeneous) share this linear structure. The key design choices are the theta distribution (how arms/users differ) and the context distribution (what the agent observes).</p>
+
+  <h3 class="subsection-title" data-i18n-en="Generation Process" data-i18n-zh="生成流程">Generation Process</h3>
+  <div class="formula-box">
+    <div class="formula-inline">$$r_t(a) = x_t^\top \theta_a + \varepsilon_t, \qquad \varepsilon_t \sim \mathcal{N}(0, \sigma^2)$$</div>
+    <p class="lang-en">In `SyntheticLinearEnv`, arm parameters `theta_a` are sampled once at initialization by `sample_feature_matrix`, while the round context `x_t` is sampled by `sample_feature_vector` at every round. The same `x_t` is broadcast to every arm, so the only difference between arms is the hidden parameter vector.</p>
+    <p class="lang-zh">在 `SyntheticLinearEnv` 里，臂参数 `theta_a` 在初始化时通过 `sample_feature_matrix` 一次性采样；每轮 context `x_t` 由 `sample_feature_vector` 重新采样。相同的 `x_t` 会广播给所有臂，因此臂之间的差异只来自隐藏参数向量。</p>
+  </div>
+
+  <div class="detail-grid">
+    <div class="detail-card">
+      <strong data-i18n-en="Why this setting is clean" data-i18n-zh="为什么这个 setting 很干净">Why this setting is clean</strong>
+      <p class="lang-en">Because all arms share the same observed context each round, feature engineering is not mixed with recommendation-candidate generation. You can read regret curves as a direct reflection of exploration efficiency.</p>
+      <p class="lang-zh">因为所有臂在同一轮共享同一个可观察 context，所以特征工程不会和候选生成过程混在一起。此时 regret 曲线更接近"纯探索效率"的直接反映。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="Important implementation detail" data-i18n-zh="一个重要实现细节">Important implementation detail</strong>
+      <p class="lang-en">The repository normalizes sampled feature vectors to the unit sphere. That keeps reward scales comparable across dimensions and makes parameters such as `alpha` or `v` more portable across experiments.</p>
+      <p class="lang-zh">仓库里采样出的特征向量会被归一化到单位球面上。这样不同维度下的奖励尺度更可比，也让 `alpha`、`v` 等探索参数更容易在不同实验间迁移。</p>
+    </div>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Setting knob</th><th>What it controls</th><th>Reading tip</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_arms</code></td><td>How many actions are compared each round.</td><td>More arms means more exploration pressure.</td></tr>
+          <tr><td><code>dim</code></td><td>Dimension of both context and hidden arm parameters.</td><td>Higher `dim` makes estimation harder and increases cold-start cost.</td></tr>
+          <tr><td><code>theta_distribution</code></td><td>Prior used to sample hidden arm vectors.</td><td><code>gmm</code> yields visible structure; <code>correlated</code> creates harder overlap.</td></tr>
+          <tr><td><code>context_distribution</code></td><td>Distribution of the observed context each round.</td><td>Use the same family as `theta_distribution` if you want geometry to be easier to interpret.</td></tr>
+          <tr><td><code>theta_distribution_params</code></td><td>Distribution-specific hyperparameters.</td><td>Useful for controlling cluster separation, sparsity, or covariance shape.</td></tr>
+          <tr><td><code>context_distribution_params</code></td><td>Distribution-specific hyperparameters for contexts.</td><td>Use this when you want narrow or heavy-tailed context regions.</td></tr>
+          <tr><td><code>noise_std</code></td><td>Additive Gaussian reward noise.</td><td>Higher noise makes confidence bonuses more valuable.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>控制什么</th><th>阅读建议</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_arms</code></td><td>每轮要比较多少个动作。</td><td>臂越多，探索压力越大。</td></tr>
+          <tr><td><code>dim</code></td><td>context 与隐藏臂参数的共同维度。</td><td>`dim` 越高，估计越难，冷启动代价越高。</td></tr>
+          <tr><td><code>theta_distribution</code></td><td>隐藏臂向量的先验分布。</td><td><code>gmm</code> 结构最明显；<code>correlated</code> 更容易形成难区分的重叠。</td></tr>
+          <tr><td><code>context_distribution</code></td><td>每轮观测到的 context 分布。</td><td>若想让几何结构更容易理解，可与 `theta_distribution` 使用同类分布。</td></tr>
+          <tr><td><code>theta_distribution_params</code></td><td>分布对应的超参数。</td><td>可用于控制簇分离度、稀疏性或协方差结构。</td></tr>
+          <tr><td><code>context_distribution_params</code></td><td>context 分布的超参数。</td><td>适合用来构造窄区域或重尾 context。</td></tr>
+          <tr><td><code>noise_std</code></td><td>加性高斯奖励噪声。</td><td>噪声越大，置信上界类奖励越有价值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <pre class="docs-code"><code>from bandit_lib import compare_agents
+
+results = compare_agents(
+    agent_names=["linucb", "thompson", "neural_ucb"],
+    env="synthetic",
+    n_steps=5000,
+    n_runs=5,
+    env_params={
+        "dim": 20,
+        "theta_distribution": "gmm",
+        "context_distribution": "uniform",
+        "noise_std": 0.1,
+    },
+)</code></pre>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">📏</span>
+    <div>
+      <strong data-i18n-en="When this setting is not enough" data-i18n-zh="什么时候这个 setting 不够用">When this setting is not enough</strong>
+      <p class="lang-en">If the true reward depends on feature interactions, latent clusters, or image structure rather than a simple dot product, move on to the clustering, heterogeneous, or neural-data settings below.</p>
+      <p class="lang-zh">如果真实奖励依赖的是特征交互、潜在簇结构或图像空间结构，而不是简单点积，那么就应该继续使用下面的 clustering、heterogeneous 或 neural-data setting。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: USER CLUSTERING SETTING
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-setting-clustering">
+  <div class="section-kicker" data-i18n-en="Structural Extension" data-i18n-zh="结构扩展">Structural Extension</div>
+  <h2 data-i18n-en="User Clustering (Contextual Linear Preset)" data-i18n-zh="用户聚类（上下文线性预设）">User Clustering (Contextual Linear Preset)</h2>
+  <p class="section-lead" data-i18n-en="An extension of the contextual linear model for multi-user settings. Users are partitioned into latent preference clusters that share theta vectors. This is a preset within the Contextual Linear environment, not a separate setting." data-i18n-zh="上下文线性模型的多用户扩展。用户被划分到共享 theta 向量的潜在偏好簇中。这是上下文线性环境中的一个预设，而不是独立的设定。">An extension of the contextual linear model for multi-user settings. Users are partitioned into latent preference clusters that share theta vectors. This is a preset within the Contextual Linear environment, not a separate setting.</p>
+
+  <h3 class="subsection-title" data-i18n-en="Environment Mechanics" data-i18n-zh="环境机制">Environment Mechanics</h3>
+  <div class="formula-box">
+    <div class="formula-inline">$$r_t(a \mid u_t) = x_{t,a}^\top \theta_{c(u_t)} + \varepsilon_t$$</div>
+    <p class="lang-en">`ClusteringBanditEnv` first builds balanced user-to-cluster assignments, then samples a shared center `theta_k` for each cluster. On every round, an arrival model selects a user, a candidate item subset is sampled without replacement from the arm pool, and reward is computed with the theta of the user's latent cluster.</p>
+    <p class="lang-zh">`ClusteringBanditEnv` 会先构造平衡的用户到簇分配，再为每个簇采样一个共享中心 `theta_k`。每一轮里，arrival model 先决定哪个用户到来，再从全局 arm pool 中无放回采样一组候选 item，最后用该用户所属潜在簇的 theta 计算奖励。</p>
+  </div>
+
+  <div class="detail-grid">
+    <div class="detail-card">
+      <strong data-i18n-en="What makes it hard" data-i18n-zh="这个 setting 难在哪">What makes it hard</strong>
+      <p class="lang-en">The agent never observes the true cluster ID. It only sees the current user ID and candidate item features, then must infer which users should share data by looking at long-run reward consistency.</p>
+      <p class="lang-zh">智能体永远看不到真实 cluster ID。它只能看到当前用户 ID 与候选 item 特征，然后通过长期奖励一致性来推断哪些用户应该共享数据。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="What makes it useful" data-i18n-zh="这个 setting 有什么价值">What makes it useful</strong>
+      <p class="lang-en">It is the right benchmark for recommendation systems with heavy user cold start: most users are under-observed individually, so sharing statistical strength is the whole point.</p>
+      <p class="lang-zh">它非常适合"用户冷启动很重"的推荐系统 benchmark：单个用户观测太少，能否跨用户共享统计强度本身就是问题的核心。</p>
+    </div>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Setting knob</th><th>Meaning</th><th>Practical note</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_users</code></td><td>Total users in the environment.</td><td>Increase this to stress-test clustering algorithms under large cold-start populations.</td></tr>
+          <tr><td><code>n_clusters</code></td><td>Number of latent user groups.</td><td>Smaller values create stronger data-sharing opportunities.</td></tr>
+          <tr><td><code>total_arms</code></td><td>Global item pool size.</td><td>Larger pools make repeated exposure to the same item rarer.</td></tr>
+          <tr><td><code>n_arms</code></td><td>Candidate items shown each round.</td><td>Controls per-round action difficulty.</td></tr>
+          <tr><td><code>arrival</code> / <code>arrival_params</code></td><td>User-arrival process.</td><td>Use bursty or Zipf arrivals if you want strong user-frequency imbalance.</td></tr>
+          <tr><td><code>theta_scale</code></td><td>Magnitude of cluster-center vectors.</td><td>Larger scale produces clearer reward separation.</td></tr>
+          <tr><td><code>item_distribution</code></td><td>Feature prior for the arm pool.</td><td><code>gmm</code> and <code>sparse</code> are easiest to inspect visually.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>含义</th><th>实践建议</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_users</code></td><td>环境中的用户总数。</td><td>增大它可以更明显地压测聚类算法在大规模冷启动人口上的表现。</td></tr>
+          <tr><td><code>n_clusters</code></td><td>潜在用户群组数量。</td><td>值越小，跨用户共享数据的机会越明显。</td></tr>
+          <tr><td><code>total_arms</code></td><td>全局 item 池大小。</td><td>池越大，同一个 item 被重复暴露的概率越低。</td></tr>
+          <tr><td><code>n_arms</code></td><td>每轮展示的候选 item 数量。</td><td>决定单轮动作选择难度。</td></tr>
+          <tr><td><code>arrival</code> / <code>arrival_params</code></td><td>用户到达过程。</td><td>若想制造强烈的用户频率不平衡，可用 bursty 或 Zipf 到达模式。</td></tr>
+          <tr><td><code>theta_scale</code></td><td>簇中心向量的幅值。</td><td>幅值越大，奖励差异通常越清晰。</td></tr>
+          <tr><td><code>item_distribution</code></td><td>arm pool 的特征先验。</td><td><code>gmm</code> 和 <code>sparse</code> 最容易肉眼检查结构。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">🧭</span>
+    <div>
+      <strong data-i18n-en="Best-matched algorithms" data-i18n-zh="最匹配的算法">Best-matched algorithms</strong>
+      <p class="lang-en">Use `club`, `sclub`, `unicorn`, and `uniscorn` when user grouping is the main source of structure. If item-side heterogeneity is also important, move to `cofiba` or the heterogeneous-item setting.</p>
+      <p class="lang-zh">当主要结构来自用户分组时，优先用 `club`、`sclub`、`unicorn`、`uniscorn`。如果 item 侧的异质性也很重要，就应切换到 `cofiba` 或 heterogeneous-item setting。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: HETEROGENEOUS ITEM SETTING
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-setting-heterogeneous">
+  <div class="section-kicker" data-i18n-en="Structural Extension" data-i18n-zh="结构扩展">Structural Extension</div>
+  <h2 data-i18n-en="Heterogeneous User-Item (Contextual Linear Preset)" data-i18n-zh="异质用户-物品（上下文线性预设）">Heterogeneous User-Item (Contextual Linear Preset)</h2>
+  <p class="section-lead" data-i18n-en="Extends the clustering preset by adding latent structure on the item side. Reward depends on both the user cluster and the item cluster -- a bi-clustering structure. This is a preset within the Contextual Linear environment." data-i18n-zh="在聚类预设的基础上，在物品端也加入潜在结构。奖励同时取决于用户簇和物品簇——双聚类结构。这是上下文线性环境中的一个预设。">Extends the clustering preset by adding latent structure on the item side. Reward depends on both the user cluster and the item cluster -- a bi-clustering structure. This is a preset within the Contextual Linear environment.</p>
+
+  <div class="formula-box">
+    <div class="formula-inline">$$r_t(a \mid u_t) = x_{t,a}^\top \theta_{c_u(u_t),\, c_i(a)} + \varepsilon_t$$</div>
+    <p class="lang-en">`HeterogeneousItemEnv` stores a three-dimensional tensor `cross_theta[user_cluster, item_cluster, dim]`. The chosen item's cluster index decides which reward vector is used. This creates a benchmark where item identity matters structurally rather than only through feature noise.</p>
+    <p class="lang-zh">`HeterogeneousItemEnv` 内部维护一个三维张量 `cross_theta[user_cluster, item_cluster, dim]`。被选中 item 的簇索引会决定使用哪一个奖励向量。于是 item 身份会以"结构性方式"影响奖励，而不仅仅是通过特征噪声体现。</p>
+  </div>
+
+  <div class="detail-grid">
+    <div class="detail-card">
+      <strong data-i18n-en="`partial_agreement=True`" data-i18n-zh="`partial_agreement=True`">`partial_agreement=True`</strong>
+      <p class="lang-en">The environment samples one shared base vector and only lets a subset of user-cluster/item-cluster pairs deviate. This is useful when you want mostly aligned preferences with a few systematic disagreements.</p>
+      <p class="lang-zh">环境会先采样一个共享基向量，然后只让一部分 user-cluster / item-cluster 组合发生偏离。适合模拟"大部分偏好一致、少数类型存在系统性分歧"的场景。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="`partial_agreement=False`" data-i18n-zh="`partial_agreement=False`">`partial_agreement=False`</strong>
+      <p class="lang-en">Every user-cluster/item-cluster pair gets its own independently sampled reward vector. This creates the harder fully heterogeneous version of the problem.</p>
+      <p class="lang-zh">每个 user-cluster / item-cluster 组合都会获得独立采样的奖励向量。这会得到更难的、完全异质的版本。</p>
+    </div>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Setting knob</th><th>Meaning</th><th>Typical effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_user_clusters</code></td><td>Number of latent user groups.</td><td>More user clusters mean more personalization complexity.</td></tr>
+          <tr><td><code>n_item_clusters</code></td><td>Number of latent item groups.</td><td>More item clusters make collaborative structure richer but harder to recover.</td></tr>
+          <tr><td><code>partial_agreement</code></td><td>Whether item clusters mostly agree except for a few deviations.</td><td>Turning it on makes the structure easier and more interpretable.</td></tr>
+          <tr><td><code>item_distribution</code></td><td>Geometry of the arm pool.</td><td>Use <code>gmm</code> when you want visible item-type separation.</td></tr>
+          <tr><td><code>theta_distribution</code></td><td>Prior for the reward tensor.</td><td>Correlated priors create more realistic overlapping reward structure.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>含义</th><th>典型影响</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_user_clusters</code></td><td>潜在用户群数量。</td><td>用户簇越多，个性化复杂度越高。</td></tr>
+          <tr><td><code>n_item_clusters</code></td><td>潜在 item 群数量。</td><td>item 簇越多，协同结构越丰富，但也更难恢复。</td></tr>
+          <tr><td><code>partial_agreement</code></td><td>不同 item 簇之间是否"大体一致、少量偏离"。</td><td>打开后结构更容易、更直观。</td></tr>
+          <tr><td><code>item_distribution</code></td><td>arm pool 的几何结构。</td><td>想让 item 类型分离明显时，优先用 <code>gmm</code>。</td></tr>
+          <tr><td><code>theta_distribution</code></td><td>奖励张量的先验。</td><td>相关先验更容易形成更接近真实系统的重叠结构。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout callout-note">
+    <span class="callout-icon">🧩</span>
+    <div>
+      <strong data-i18n-en="Why this setting exists" data-i18n-zh="为什么需要这个 setting">Why this setting exists</strong>
+      <p class="lang-en">A pure user-clustering benchmark can hide item-side structure. This page exists so you can ask whether an algorithm really understands collaborative geometry or is only exploiting user similarity.</p>
+      <p class="lang-zh">纯用户聚类 benchmark 可能会掩盖 item 侧结构。设置这个页面，就是为了让你区分：算法到底是在理解协同几何，还是只是在利用用户相似性。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: LOGGED / REAL DATA SETTING
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-setting-realdata">
+  <div class="section-kicker" data-i18n-en="Real Data" data-i18n-zh="真实数据">Real Data</div>
+  <h2 data-i18n-en="Real Data: Interaction Preparation and Reward Semantics" data-i18n-zh="真实数据：交互提取与奖励语义">Real Data: Interaction Preparation and Reward Semantics</h2>
+  <p class="section-lead" data-i18n-en="MovieLens, Yelp, Last.fm, Amazon Reviews 2023, and KuaiRec use a common user-item-reward schema. IDs are remapped, sparse users/items can be removed with k-core filtering, evaluation rows are held out per user, and latent features are fitted from training rows only." data-i18n-zh="MovieLens、Yelp、Last.fm、Amazon Reviews 2023 和 KuaiRec 使用统一的用户—物品—奖励格式。数据层会重映射 ID、用 k-core 过滤稀疏用户和物品、按用户保留评估交互，并且只使用训练交互拟合潜在特征。">MovieLens, Yelp, Last.fm, Amazon Reviews 2023, and KuaiRec use a common user-item-reward schema. IDs are remapped, sparse users/items can be removed with k-core filtering, evaluation rows are held out per user, and latent features are fitted from training rows only.</p>
+
+  <h3 class="subsection-title" data-i18n-en="Reward Modes" data-i18n-zh="奖励模式">Reward Modes</h3>
+  <div class="lang-en">
+    <p class="section-body-p">Two ways to compute reward from real data, each with different trade-offs:</p>
+    <ul class="section-list">
+      <li><strong>Observed lookup</strong>: use the recorded rating or listening signal when the user-item pair is present. This is a sparse simulation table, not counterfactual logged-bandit replay.</li>
+      <li><strong>Pseudo-linear (dot product)</strong>: factor the training interaction matrix into user embeddings (theta) and item embeddings (x), then compute <code>r = theta^T x</code>. This covers missing pairs but introduces model approximation.</li>
+    </ul>
+    <p class="section-body-p"><code>RealDataEnv</code> can combine both: it uses an observed reward when available and falls back to the dot product for missing pairs. Strict <code>matrix</code> mode never synthesizes a missing outcome.</p>
+  </div>
+  <div class="lang-zh">
+    <p class="section-body-p">从真实数据计算奖励有两种方式，各有利弊：</p>
+    <ul class="section-list">
+      <li><strong>观测值查表</strong>：当用户—物品 pair 存在时，使用记录下来的评分或收听信号。这是稀疏的仿真奖励表，不是带反事实保证的 logged-bandit replay。</li>
+      <li><strong>伪线性（点积）</strong>：只用训练交互分解出用户嵌入（theta）和物品嵌入（x），再计算 <code>r = theta^T x</code>。它可以覆盖缺失 pair，但会引入模型近似。</li>
+    </ul>
+    <p class="section-body-p"><code>RealDataEnv</code> 可以组合两者：有观测值时查表，缺失 pair 回退到点积；严格 <code>matrix</code> 模式不会为缺失项合成奖励。</p>
+  </div>
+
+  <h3 class="subsection-title" data-i18n-en="`bandit_dataset`: official-style benchmark streams" data-i18n-zh="`bandit_dataset`：官方风格 benchmark 流">`bandit_dataset`: official-style benchmark streams</h3>
+  <div class="lang-en">
+    <p class="section-body-p">`BanditDatasetEnv` is different: the dataset loader itself already emits the full candidate-arm context tensor and the reward vector for that round. This is how the repository reproduces MNIST, CIFAR-10, NotMNIST, Yelp, and MovieLens-style bandit benchmarks for neural and CNN agents.</p>
+  </div>
+  <div class="lang-zh">
+    <p class="section-body-p">`BanditDatasetEnv` 的逻辑不同：数据集 loader 本身就会在每一轮直接产出完整的候选臂 context 张量和 reward 向量。仓库正是通过这种方式复现 MNIST、CIFAR-10、NotMNIST、Yelp、MovieLens 等 neural / CNN bandit benchmark。</p>
+  </div>
+
+  <h3 class="subsection-title" data-i18n-en="Processed snapshot tiers" data-i18n-zh="过滤后数据快照">Processed snapshot tiers</h3>
+  <div class="lang-en">
+    <p class="section-body-p">The raw-data script can publish 1k, 10k, and 100k-user snapshots as sparse columnar arrays with a SHA-256 manifest. A request between tiers downloads the smallest larger snapshot and samples the exact number of users with a fixed seed: 5k uses 10k, and 50k uses 100k. Item count follows the interactions retained for those users; no dense 100k × 100k array is created.</p>
+    <pre class="docs-code"><code>uv sync --extra data
+uv run python scripts/prepare_recommendation_snapshots.py \
+  --raw-root /path/to/raw --output /path/to/published/v1 \
+  --user-tiers 1000 10000 100000
+
+uv run python scripts/fetch_recommendation_snapshot.py \
+  --manifest https://host/v1/manifest.json \
+  --dataset movielens --variant ml-32m --users 5000</code></pre>
+  </div>
+  <div class="lang-zh">
+    <p class="section-body-p">原始数据脚本可以发布 1k、10k、100k 用户三档快照，交互按稀疏列式数组保存，并由 SHA-256 清单校验。请求位于两档之间时，先下载不小于目标的最小档位，再用固定种子抽取精确用户数：5k 使用 10k，50k 使用 100k。物品数由这些用户实际保留的交互决定，不会构造稠密的 100k × 100k 数组。</p>
+    <pre class="docs-code"><code>uv sync --extra data
+uv run python scripts/prepare_recommendation_snapshots.py \
+  --raw-root /path/to/raw --output /path/to/published/v1 \
+  --user-tiers 1000 10000 100000
+
+uv run python scripts/fetch_recommendation_snapshot.py \
+  --manifest https://host/v1/manifest.json \
+  --dataset movielens --variant ml-32m --users 5000</code></pre>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Path</th><th>Main object</th><th>Best for</th></tr></thead>
+        <tbody>
+          <tr><td><code>real_data</code></td><td><code>RealDataEnv(DataBundle)</code></td><td>Your own logs, custom tabular datasets, and reproducible offline-to-online wrappers.</td></tr>
+          <tr><td><code>bandit_dataset</code></td><td><code>BanditDatasetEnv(dataset=...)</code></td><td>Official benchmark replication, image bandits, and CNN-based agents.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>路径</th><th>核心对象</th><th>最适合什么</th></tr></thead>
+        <tbody>
+          <tr><td><code>real_data</code></td><td><code>RealDataEnv(DataBundle)</code></td><td>你自己的日志、定制表格数据集，以及可复现的 offline-to-online 包装。</td></tr>
+          <tr><td><code>bandit_dataset</code></td><td><code>BanditDatasetEnv(dataset=...)</code></td><td>官方 benchmark 复现、图像 bandit、以及 CNN 类智能体。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">⚠️</span>
+    <div>
+      <strong data-i18n-en="Evaluation warning" data-i18n-zh="评估警告">Evaluation warning</strong>
+      <p class="lang-en">When you replay logged bandit data, you do not observe the counterfactual reward for arms that were not shown. Do not interpret raw observed reward as unbiased offline evaluation; use IPS or doubly robust estimators when policy mismatch matters.</p>
+      <p class="lang-zh">在回放 bandit 日志时，你并不能观察那些"没有被展示的臂"的反事实奖励。因此不能把原始观测奖励直接当作无偏离线评估；当策略不匹配时，应该使用 IPS 或 doubly robust 估计。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: DATA PIPELINE
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-data-pipeline">
+  <div class="section-kicker" data-i18n-en="Pipeline" data-i18n-zh="流水线">Pipeline</div>
+  <h2 data-i18n-en="Feature Extraction: From Interactions to Embeddings" data-i18n-zh="特征提取：从交互矩阵到嵌入向量">Feature Extraction: From Interactions to Embeddings</h2>
+  <p class="section-lead" data-i18n-en="Collaborative-filtering methods map sparse interactions to user and item embeddings. The chosen split, reward transform, and feature extractor jointly define the real-data bandit task, so all three belong in an experiment report." data-i18n-zh="协同过滤方法把稀疏交互映射为用户与物品嵌入。数据切分、奖励变换和特征提取器会共同定义真实数据 bandit 任务，因此实验报告应同时记录这三项。">Collaborative-filtering methods map sparse interactions to user and item embeddings. The chosen split, reward transform, and feature extractor jointly define the real-data bandit task, so all three belong in an experiment report.</p>
+
+  <h3 class="subsection-title" data-i18n-en="Workflow" data-i18n-zh="工作流">Workflow</h3>
+  <div class="detail-grid">
+    <div class="detail-card">
+      <strong data-i18n-en="1. Load" data-i18n-zh="1. 加载">1. Load</strong>
+      <p class="lang-en">Pick a source from <code>LOADER_TABLE</code>, including <code>movielens_npy</code>, <code>yelp_npy</code>, <code>lastfm</code>, <code>amazon_reviews_2023</code>, <code>kuairec</code>, and <code>movielens_csv</code>. General logs can call <code>prepare_recommendation_data</code> directly.</p>
+      <p class="lang-zh">先从 <code>LOADER_TABLE</code> 选择 <code>movielens_npy</code>、<code>yelp_npy</code>、<code>lastfm</code>、<code>amazon_reviews_2023</code>、<code>kuairec</code> 或 <code>movielens_csv</code>；一般推荐日志也可以直接调用 <code>prepare_recommendation_data</code>。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="2. Transform" data-i18n-zh="2. 变换">2. Transform</strong>
+      <p class="lang-en">Append transformations in order with `add_transform`. The repository ships four core transforms: `normalize`, `binarize`, `svd_reduce`, and `subsample_users`.</p>
+      <p class="lang-zh">通过 `add_transform` 按顺序追加变换步骤。仓库内置四个核心变换：`normalize`、`binarize`、`svd_reduce`、`subsample_users`。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="3. Audit" data-i18n-zh="3. 审计">3. Audit</strong>
+      <p class="lang-en">Use `run_with_history()` when you want summaries after every stage. It records dataset size, feature norms, reward statistics, and metadata keys so you can explain exactly what changed.</p>
+      <p class="lang-zh">如果你想追踪每一步之后的数据状态，就使用 `run_with_history()`。它会记录数据规模、特征范数、奖励统计量和 metadata keys，让你能准确解释"哪一步改变了什么"。</p>
+    </div>
+    <div class="detail-card">
+      <strong data-i18n-en="4. Hand off to an environment" data-i18n-zh="4. 交给环境">4. Hand off to an environment</strong>
+      <p class="lang-en">The final `DataBundle` can be consumed by `RealDataEnv`, or you can skip this step entirely and use `BanditDatasetEnv` when the benchmark loader already returns online rounds directly.</p>
+      <p class="lang-zh">最终的 `DataBundle` 可以直接交给 `RealDataEnv`；如果 benchmark loader 已经天然返回在线轮次，则可以直接跳过这一步，使用 `BanditDatasetEnv`。</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title" data-i18n-en="Built-in recommendation sources" data-i18n-zh="内置推荐数据源">Built-in recommendation sources</h3>
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Source</th><th>Native feedback</th><th>Default mapping</th><th>Split</th></tr></thead>
+        <tbody>
+          <tr><td>MovieLens / Yelp</td><td>Rating</td><td>Precomputed arrays or configured decomposition</td><td>Depends on the supplied bundle</td></tr>
+          <tr><td>Last.fm HetRec</td><td>Listening count</td><td>Bounded log-count or observed-pair binary</td><td>Seeded per-user split</td></tr>
+          <tr><td><a href="https://amazon-reviews-2023.github.io/main.html" target="_blank" rel="noopener">Amazon Reviews 2023</a></td><td>1--5 rating</td><td>Linear [0, 1] mapping or rating-threshold binary</td><td>Chronological per user</td></tr>
+          <tr><td><a href="https://github.com/chongminggao/KuaiRec" target="_blank" rel="noopener">KuaiRec</a></td><td>Watch ratio</td><td>Clipped bounded ratio or threshold binary</td><td>Chronological per user</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>数据源</th><th>原始反馈</th><th>默认映射</th><th>切分</th></tr></thead>
+        <tbody>
+          <tr><td>MovieLens / Yelp</td><td>评分</td><td>预计算数组或指定分解方法</td><td>由输入 bundle 决定</td></tr>
+          <tr><td>Last.fm HetRec</td><td>收听次数</td><td>有界 log-count 或观测交互二元值</td><td>按用户随机切分</td></tr>
+          <tr><td><a href="https://amazon-reviews-2023.github.io/main.html" target="_blank" rel="noopener">Amazon Reviews 2023</a></td><td>1--5 分评分</td><td>线性映射到 [0, 1] 或评分阈值二元化</td><td>按用户时间切分</td></tr>
+          <tr><td><a href="https://github.com/chongminggao/KuaiRec" target="_blank" rel="noopener">KuaiRec</a></td><td>观看比例</td><td>截断后的有界比例或阈值二元化</td><td>按用户时间切分</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Transform</th><th>What it does</th><th>When to use it</th></tr></thead>
+        <tbody>
+          <tr><td><code>normalize</code></td><td>L2-normalizes user and item features to the unit sphere.</td><td>Use before linear bandits so feature magnitude does not dominate the dot product.</td></tr>
+          <tr><td><code>binarize</code></td><td>Converts ratings into 0/1 rewards using a threshold.</td><td>Useful when mapping rating datasets to click-style bandit feedback.</td></tr>
+          <tr><td><code>svd_reduce</code></td><td>Runs truncated SVD and projects features to a target dimension.</td><td>Use when feature dimension is much larger than available interactions.</td></tr>
+          <tr><td><code>subsample_users</code></td><td>Keeps the most active users and remaps IDs.</td><td>Helpful for fast debugging or when long-tail users are too sparse to be informative.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>变换</th><th>做了什么</th><th>什么时候用</th></tr></thead>
+        <tbody>
+          <tr><td><code>normalize</code></td><td>把用户与 item 特征做 L2 归一化到单位球。</td><td>在线性 bandit 前尤其常用，避免特征幅值主导点积。</td></tr>
+          <tr><td><code>binarize</code></td><td>根据阈值把评分转成 0/1 奖励。</td><td>适合把评分型数据集映射到点击型 bandit 反馈。</td></tr>
+          <tr><td><code>svd_reduce</code></td><td>执行截断 SVD 并投影到目标维度。</td><td>当特征维度远大于可用交互数时很有用。</td></tr>
+          <tr><td><code>subsample_users</code></td><td>保留最活跃用户并重新映射 ID。</td><td>适合快速调试，或者长尾用户过于稀疏、难以提供有效信号时。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <pre class="docs-code"><code>from bandit_lib.data import DataPipeline
+
+pipe = DataPipeline("movielens_csv", ratings_path="ratings.csv", movies_path="movies.csv")
+pipe.add_transform("binarize", threshold=4.0)
+pipe.add_transform("normalize")
+pipe.add_transform("svd_reduce", target_dim=32)
+
+bundle, history = pipe.run_with_history()
+print(pipe.describe())
+print(history[-1]["summary"])</code></pre>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">📚</span>
+    <div>
+      <strong data-i18n-en="Documentation rule of thumb" data-i18n-zh="文档经验法则">Documentation rule of thumb</strong>
+      <p class="lang-en">If your paper or report compares algorithms on real data, always document the exact preprocessing stack. In many bandit projects the preprocessing choice shifts regret as much as the algorithm choice.</p>
+      <p class="lang-zh">如果你的论文或报告是在真实数据上比较算法，一定要把预处理链写清楚。在很多 bandit 项目里，预处理对 regret 的影响并不比算法选择小。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: LINUCB
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-linucb">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="LinUCB" data-i18n-zh="LinUCB">LinUCB</h2>
+  <p class="section-lead" data-i18n-en="LinUCB is the main linear contextual baseline in the repository. It uses a disjoint model per arm, ridge regression for reward estimation, and an upper-confidence bonus for directed exploration." data-i18n-zh="LinUCB 是仓库里最核心的线性 contextual baseline。它对每个臂维护一个独立模型，用岭回归估计奖励，再通过上置信界 bonus 做定向探索。">LinUCB is the main linear contextual baseline in the repository. It uses a disjoint model per arm, ridge regression for reward estimation, and an upper-confidence bonus for directed exploration.</p>
+
+  <div class="formula-box">
+    <div class="formula-inline">$$\hat{\theta}_a = A_a^{-1} b_a,\qquad \text{score}(a)=x_a^\top \hat{\theta}_a + \alpha \sqrt{x_a^\top A_a^{-1} x_a}$$</div>
+    <p class="lang-en">In this repository the implementation keeps `A_inv[a]` directly instead of recomputing matrix inverses from scratch. That is why updates are efficient enough to use as the default production-style baseline.</p>
+    <p class="lang-zh">在本仓库里，实现在内部直接维护 `A_inv[a]`，而不是每次都重新求逆。这也是它能作为默认 production-style baseline 高效运行的关键原因。</p>
+  </div>
+
+  <h3 class="subsection-title" data-i18n-en="Selection and Update" data-i18n-zh="选择与更新">Selection and Update</h3>
+  <div class="lang-en">
+    <ul class="section-list">
+      <li><strong>Select:</strong> loop over available arms, compute the linear mean estimate and uncertainty bonus, then pick the arm with the highest sum.</li>
+      <li><strong>Update:</strong> use the chosen arm's context vector and reward to update `A_inv[a]` via the Sherman-Morrison rank-1 formula, then refresh `b[a]` and `theta[a]`.</li>
+      <li><strong>Disjoint model:</strong> every arm has its own parameters, so LinUCB can still work in degenerate settings such as `mab` where arm identity matters but informative shared context does not exist.</li>
+    </ul>
+  </div>
+  <div class="lang-zh">
+    <ul class="section-list">
+      <li><strong>选择：</strong>遍历可选臂，计算线性均值估计与不确定性 bonus，再选择二者之和最大的臂。</li>
+      <li><strong>更新：</strong>用被选中臂的 context 和 reward，通过 Sherman-Morrison 秩 1 更新公式更新 `A_inv[a]`，随后刷新 `b[a]` 与 `theta[a]`。</li>
+      <li><strong>Disjoint 模型：</strong>每个臂都有自己独立的参数，因此即使在 `mab` 这种"arm identity 重要但共享 context 无信息"的退化 setting 里，LinUCB 也仍然能工作。</li>
+    </ul>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Parameter</th><th>Role</th><th>Tuning note</th></tr></thead>
+        <tbody>
+          <tr><td><code>alpha</code></td><td>Exploration strength.</td><td>Increase if early regret is too linear; decrease if late exploration is wasteful.</td></tr>
+          <tr><td><code>reg</code></td><td>Ridge regularization for the per-arm design matrix.</td><td>Higher values stabilize ill-conditioned settings but shrink estimates more strongly.</td></tr>
+          <tr><td><code>n_arms</code>, <code>dim</code></td><td>Problem size.</td><td>They determine matrix size and memory cost directly.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>作用</th><th>调参建议</th></tr></thead>
+        <tbody>
+          <tr><td><code>alpha</code></td><td>探索强度。</td><td>如果早期 regret 太像线性增长，就增大；如果后期探索太浪费，就减小。</td></tr>
+          <tr><td><code>reg</code></td><td>每个臂设计矩阵上的岭正则。</td><td>更大的值在病态问题中更稳定，但会更强地收缩估计。</td></tr>
+          <tr><td><code>n_arms</code>、<code>dim</code></td><td>问题规模。</td><td>会直接决定矩阵大小与内存成本。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">📉</span>
+    <div>
+      <strong data-i18n-en="Common failure mode" data-i18n-zh="常见失效模式">Common failure mode</strong>
+      <p class="lang-en">If the reward is strongly non-linear in the observed features, LinUCB's uncertainty term can look well-calibrated while the mean model is still systematically wrong. That is the moment to move to `neural_ucb`, `neural_ts`, or better feature engineering.</p>
+      <p class="lang-zh">如果奖励对观测特征的依赖高度非线性，LinUCB 的不确定性项可能看起来"很合理"，但均值模型本身依然系统性错误。这时就该切换到 `neural_ucb`、`neural_ts`，或者先重做特征工程。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: UCB1
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-ucb1">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="UCB1" data-i18n-zh="UCB1">UCB1</h2>
+  <p class="section-lead" data-i18n-en="UCB1 is the pure context-free baseline. It tracks only pull counts and mean rewards per arm, then chooses the arm with the highest optimism-adjusted empirical mean." data-i18n-zh="UCB1 是纯 context-free baseline。它只跟踪每个臂的拉取次数与经验均值，然后选择"经验均值 + 乐观 bonus"最大的臂。">UCB1 is the pure context-free baseline. It tracks only pull counts and mean rewards per arm, then chooses the arm with the highest optimism-adjusted empirical mean.</p>
+
+  <div class="formula-box">
+    <div class="formula-inline">$$\text{score}(a)=\hat{\mu}_a + c \sqrt{\frac{\log T}{N_a}}$$</div>
+    <p class="lang-en">The implementation first pulls any arm that has never been tried. After that, the score depends only on `counts[a]`, `sum_rewards[a]`, and the global step counter.</p>
+    <p class="lang-zh">实现里会先把所有从未尝试过的臂至少拉一次。之后分数只由 `counts[a]`、`sum_rewards[a]` 和全局时间步计数决定。</p>
+  </div>
+
+  <div class="lang-en">
+    <ul class="section-list">
+      <li><strong>Best setting:</strong> `mab`, or any problem where context features are unavailable or intentionally ignored.</li>
+      <li><strong>Main parameter:</strong> <code>c</code>, the exploration multiplier.</li>
+      <li><strong>Repository behavior:</strong> context is accepted by the interface but ignored by the implementation.</li>
+    </ul>
+  </div>
+  <div class="lang-zh">
+    <ul class="section-list">
+      <li><strong>最佳 setting：</strong>`mab`，或者任何无法获得 context 特征、或者刻意忽略 context 的问题。</li>
+      <li><strong>主参数：</strong><code>c</code>，也就是探索 bonus 的倍数。</li>
+      <li><strong>仓库实现行为：</strong>接口层会接收 context，但实现本身会忽略它。</li>
+    </ul>
+  </div>
+
+  <div class="callout callout-note">
+    <span class="callout-icon">🎯</span>
+    <div>
+      <strong data-i18n-en="Why keep UCB1 in a contextual repository?" data-i18n-zh="为什么在 contextual 仓库里保留 UCB1？">Why keep UCB1 in a contextual repository?</strong>
+      <p class="lang-en">Because it is the most honest baseline for checking whether context is actually useful. If a sophisticated contextual method barely beats UCB1, the problem may not contain much exploitable context signal.</p>
+      <p class="lang-zh">因为它是检验"context 到底有没有用"时最诚实的 baseline。如果复杂 contextual 方法几乎打不过 UCB1，那就说明问题里可能根本没有多少可利用的 context 信号。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: EPSILON GREEDY
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-egreedy">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="Epsilon-Greedy" data-i18n-zh="ε-贪婪">Epsilon-Greedy</h2>
+  <p class="section-lead" data-i18n-en="This repository's `egreedy` is a simple empirical-mean epsilon-greedy baseline. With probability `epsilon` it chooses a random arm, otherwise it exploits the highest observed mean reward." data-i18n-zh="本仓库里的 `egreedy` 是一个简单的经验均值 epsilon-greedy baseline。它以概率 `epsilon` 随机选臂，否则就利用当前经验均值最高的臂。">This repository's `egreedy` is a simple empirical-mean epsilon-greedy baseline. With probability `epsilon` it chooses a random arm, otherwise it exploits the highest observed mean reward.</p>
+
+  <div class="formula-box">
+    <div class="formula-inline">$$a_t = \begin{cases}
+\text{Uniform}(\mathcal{A}) & \text{with prob. } \epsilon \\
+\arg\max_a \hat{\mu}_a & \text{with prob. } 1-\epsilon
+\end{cases}$$</div>
+    <p class="lang-en">A subtle but important implementation detail: unlike some contextual epsilon-greedy variants, this repository does <em>not</em> fit a linear model inside `egreedy`. It is intentionally a pure non-contextual baseline.</p>
+    <p class="lang-zh">一个很重要但容易忽略的实现细节：和某些 contextual epsilon-greedy 变体不同，本仓库的 `egreedy` <em>不会</em>在内部拟合线性模型。它被刻意实现成纯 non-contextual baseline。</p>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Parameter</th><th>Role</th><th>Typical reading</th></tr></thead>
+        <tbody>
+          <tr><td><code>epsilon</code></td><td>Random exploration probability.</td><td>Higher values improve coverage but hurt asymptotic exploitation.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>作用</th><th>典型理解</th></tr></thead>
+        <tbody>
+          <tr><td><code>epsilon</code></td><td>随机探索概率。</td><td>值越大覆盖越充分，但长期 exploitation 效率会下降。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">🔍</span>
+    <div>
+      <strong data-i18n-en="Why it is still valuable" data-i18n-zh="它为什么仍然有价值">Why it is still valuable</strong>
+      <p class="lang-en">If epsilon-greedy already performs competitively, the problem may reward simple frequentist exploration and not require heavy uncertainty estimation. That insight is often useful before you scale up to more complex agents.</p>
+      <p class="lang-zh">如果 epsilon-greedy 已经有竞争力，就说明这个问题也许更适合简单频率学派探索，而不一定需要复杂不确定性估计。这个结论在你升级到更复杂算法之前往往很有价值。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: THOMPSON SAMPLING
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-thompson">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="Thompson Sampling" data-i18n-zh="汤普森采样">Thompson Sampling</h2>
+  <p class="section-lead" data-i18n-en="The repository implements a disjoint linear Thompson sampler: every arm maintains its own posterior approximation, and action choice comes from sampling a plausible parameter vector rather than adding an explicit confidence bonus." data-i18n-zh="仓库里实现的是 disjoint 线性 Thompson 采样：每个臂维护自己的后验近似，动作选择通过"采样一个可信参数向量"完成，而不是显式添加置信 bonus。">The repository implements a disjoint linear Thompson sampler: every arm maintains its own posterior approximation, and action choice comes from sampling a plausible parameter vector rather than adding an explicit confidence bonus.</p>
+
+  <div class="formula-box">
+    <div class="formula-inline">$$\tilde{\theta}_a \sim \mathcal{N}(\hat{\theta}_a,\; v^2 A_a^{-1}), \qquad a_t = \arg\max_a x_a^\top \tilde{\theta}_a$$</div>
+    <p class="lang-en">The implementation uses the same `A_inv` / `b` sufficient statistics as LinUCB, but replaces optimism with posterior sampling. If covariance sampling becomes numerically unstable, it falls back to diagonal standard deviations.</p>
+    <p class="lang-zh">它和 LinUCB 一样维护 `A_inv` / `b` 这组充分统计量，但把"乐观估计"换成了"后验采样"。如果协方差采样在数值上不稳定，代码会退回到按对角标准差采样。</p>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Parameter</th><th>Role</th><th>Meaning in practice</th></tr></thead>
+        <tbody>
+          <tr><td><code>v</code></td><td>Posterior variance scale.</td><td>Larger `v` means more exploratory samples.</td></tr>
+          <tr><td><code>reg</code></td><td>Regularization level for the design matrix.</td><td>Controls posterior stability early in training.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>作用</th><th>实践含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>v</code></td><td>后验方差缩放系数。</td><td>`v` 越大，采样越激进，探索越强。</td></tr>
+          <tr><td><code>reg</code></td><td>设计矩阵的正则化强度。</td><td>主要影响训练早期的后验稳定性。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: CLUB
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-club">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="CLUB" data-i18n-zh="CLUB">CLUB</h2>
+  <p class="section-lead" data-i18n-en="CLUB builds a confidence graph over users. Edges connect users whose estimated preference vectors are still statistically compatible; connected components become data-sharing clusters." data-i18n-zh="CLUB 会在用户之间构建一个置信图。只要两个用户的偏好估计仍然统计上兼容，它们之间就保留一条边；图的连通分量就是共享数据的簇。">CLUB builds a confidence graph over users. Edges connect users whose estimated preference vectors are still statistically compatible; connected components become data-sharing clusters.</p>
+
+  <div class="lang-en">
+    <ul class="section-list">
+      <li><strong>User state:</strong> each user keeps its own `V`, `b`, `theta`, and interaction count.</li>
+      <li><strong>Cluster state:</strong> each connected component aggregates those user-level statistics into a cluster-level LinUCB model.</li>
+      <li><strong>Graph update:</strong> every `check_interval` steps, the current user checks its neighbors; edges are deleted when normalized preference vectors diverge beyond `alpha_cluster` times the confidence radius sum.</li>
+    </ul>
+  </div>
+  <div class="lang-zh">
+    <ul class="section-list">
+      <li><strong>用户状态：</strong>每个用户单独维护 `V`、`b`、`theta` 和交互次数。</li>
+      <li><strong>簇状态：</strong>每个连通分量会把这些用户级统计量聚合成一个 cluster-level LinUCB 模型。</li>
+      <li><strong>图更新：</strong>每过 `check_interval` 步，当前用户就会检查自己的邻居；当归一化偏好向量差异超过 `alpha_cluster` 乘以置信半径和时，这条边会被删除。</li>
+    </ul>
+  </div>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">🕸️</span>
+    <div>
+      <strong data-i18n-en="Interpretation tip" data-i18n-zh="理解方式">Interpretation tip</strong>
+      <p class="lang-en">Think of CLUB as "LinUCB plus dynamic graph pruning". The better your setting makes true user groups separable, the more valuable the graph structure becomes.</p>
+      <p class="lang-zh">可以把 CLUB 理解成"LinUCB + 动态图剪枝"。你的 setting 让真实用户群越可分，图结构带来的价值就越大。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: SCLUB
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-sclub">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="SCLUB" data-i18n-zh="SCLUB">SCLUB</h2>
+  <p class="section-lead" data-i18n-en="SCLUB replaces CLUB's graph view with explicit cluster sets and a phase-based split/merge routine. The goal is finer control over cluster maintenance when user frequency and preference similarity interact." data-i18n-zh="SCLUB 用显式簇集合和分阶段 split / merge 机制替代了 CLUB 的图视角。这样在"用户频率差异 + 偏好相似度"共同作用时，可以更细致地维护簇结构。">SCLUB replaces CLUB's graph view with explicit cluster sets and a phase-based split/merge routine. The goal is finer control over cluster maintenance when user frequency and preference similarity interact.</p>
+
+  <div class="lang-en">
+    <ul class="section-list">
+      <li><strong>Split rule:</strong> remove a user from its current cluster if its estimated preference or visitation frequency is too inconsistent with that cluster.</li>
+      <li><strong>Merge rule:</strong> at phase boundaries, merge clusters whose preference vectors and normalized frequencies are sufficiently close.</li>
+      <li><strong>Phase control:</strong> `phase_cardinality` determines how quickly phase lengths grow.</li>
+    </ul>
+  </div>
+  <div class="lang-zh">
+    <ul class="section-list">
+      <li><strong>Split 规则：</strong>如果某个用户的偏好估计或访问频率与当前簇明显不一致，就把它从该簇中拆出来。</li>
+      <li><strong>Merge 规则：</strong>在 phase 边界处，把偏好向量和归一化访问频率都足够接近的簇重新合并。</li>
+      <li><strong>Phase 控制：</strong>`phase_cardinality` 决定 phase 长度增长得有多快。</li>
+    </ul>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Parameter</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><code>alpha</code></td><td>LinUCB-style exploration inside each maintained set.</td></tr>
+          <tr><td><code>alpha_cluster</code></td><td>Preference-based split and merge threshold.</td></tr>
+          <tr><td><code>alpha_prob</code></td><td>Frequency-based compatibility threshold.</td></tr>
+          <tr><td><code>phase_cardinality</code></td><td>Growth factor for phase length.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>alpha</code></td><td>每个集合内部 LinUCB 风格的探索强度。</td></tr>
+          <tr><td><code>alpha_cluster</code></td><td>基于偏好差异的 split / merge 阈值。</td></tr>
+          <tr><td><code>alpha_prob</code></td><td>基于访问频率一致性的兼容阈值。</td></tr>
+          <tr><td><code>phase_cardinality</code></td><td>phase 长度增长因子。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: COFIBA
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-cofiba">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="COFIBA" data-i18n-zh="COFIBA">COFIBA</h2>
+  <p class="section-lead" data-i18n-en="COFIBA is the two-sided collaborative filtering bandit in the repository. It clusters items and maintains a user graph inside each item cluster, so user similarity is allowed to depend on what kind of item is under consideration." data-i18n-zh="COFIBA 是仓库里真正的"双边协同过滤 bandit"。它会先聚类 item，再在每个 item cluster 内部维护一张用户图，因此"用户是否相似"会依赖于当前考虑的是哪一类 item。">COFIBA is the two-sided collaborative filtering bandit in the repository. It clusters items and maintains a user graph inside each item cluster, so user similarity is allowed to depend on what kind of item is under consideration.</p>
+
+  <div class="lang-en">
+    <ul class="section-list">
+      <li><strong>Item side:</strong> a global item graph `_GI` is split over time into item clusters.</li>
+      <li><strong>User side:</strong> for each item cluster, COFIBA keeps a separate user graph `_G[item_cluster]`.</li>
+      <li><strong>Action choice:</strong> aggregate user statistics only over the connected component that matches both the current user and the current item cluster.</li>
+    </ul>
+  </div>
+  <div class="lang-zh">
+    <ul class="section-list">
+      <li><strong>Item 侧：</strong>全局 item 图 `_GI` 会随时间逐步切分成多个 item cluster。</li>
+      <li><strong>User 侧：</strong>对每个 item cluster，COFIBA 都维护一张独立用户图 `_G[item_cluster]`。</li>
+      <li><strong>动作选择：</strong>只会在"当前用户所属连通分量 + 当前 item cluster"这个局部范围内聚合用户统计量。</li>
+    </ul>
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">🛠️</span>
+    <div>
+      <strong data-i18n-en="Repository-specific note" data-i18n-zh="仓库实现说明">Repository-specific note</strong>
+      <p class="lang-en">The public wrapper exposes `alpha_p` because that is common in COFIBA notation, but the current self-contained implementation uses one unified clustering threshold inside its graph updates. When writing experiments, document the exact repo version and parameters you used.</p>
+      <p class="lang-zh">公开包装层保留了 `alpha_p` 这个参数名，因为它在 COFIBA 论文记号里很常见；但当前自包含实现内部实际上采用的是统一的 clustering threshold。做实验汇报时，建议把仓库版本和具体参数一起写清楚。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: LOCB
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-locb">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="LOCB" data-i18n-zh="LOCB">LOCB</h2>
+  <p class="section-lead" data-i18n-en="LOCB uses overlapping seed-based local clusters rather than a single hard partition. Users can belong to multiple active local groups, which makes it attractive when cluster boundaries are soft or only locally meaningful." data-i18n-zh="LOCB 使用的是重叠式、基于 seed 的局部簇，而不是单一硬划分。用户可以同时属于多个活跃局部群组，因此当簇边界模糊、或者只在局部有意义时，它会更有吸引力。">LOCB uses overlapping seed-based local clusters rather than a single hard partition. Users can belong to multiple active local groups, which makes it attractive when cluster boundaries are soft or only locally meaningful.</p>
+
+  <div class="lang-en">
+    <ul class="section-list">
+      <li><strong>Seeds:</strong> randomly choose `num_seeds` anchor users at initialization.</li>
+      <li><strong>Membership:</strong> each user is tested against every active seed cluster and may belong to several.</li>
+      <li><strong>Selection:</strong> compute a UCB score inside each local cluster and take the best arm across them.</li>
+    </ul>
+  </div>
+  <div class="lang-zh">
+    <ul class="section-list">
+      <li><strong>Seeds：</strong>初始化时随机选择 `num_seeds` 个锚点用户。</li>
+      <li><strong>成员关系：</strong>每个用户都会被拿去和所有活跃 seed cluster 比较，因此可能同时属于多个簇。</li>
+      <li><strong>选择方式：</strong>在每个局部簇内部计算 UCB 分数，再在这些局部结果之间选一个最优臂。</li>
+    </ul>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Parameter</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><code>num_seeds</code></td><td>Number of anchor clusters maintained.</td></tr>
+          <tr><td><code>gamma</code></td><td>Cluster stopping / freezing threshold.</td></tr>
+          <tr><td><code>delta</code></td><td>Confidence calibration for cluster detection.</td></tr>
+          <tr><td><code>detect_cluster</code></td><td>Switches to the more explicit cluster-detection thresholding mode.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>num_seeds</code></td><td>维护多少个锚点簇。</td></tr>
+          <tr><td><code>gamma</code></td><td>簇停止更新 / 冻结阈值。</td></tr>
+          <tr><td><code>delta</code></td><td>簇检测的置信校准参数。</td></tr>
+          <tr><td><code>detect_cluster</code></td><td>是否启用更显式的 cluster-detection 阈值模式。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: UNICORN / UNISCORN
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-unified">
+  <div class="section-kicker" data-i18n-en="Algorithm" data-i18n-zh="算法">Algorithm</div>
+  <h2 data-i18n-en="UniCorn / UniSCorn" data-i18n-zh="UniCorn / UniSCorn">UniCorn / UniSCorn</h2>
+  <p class="section-lead" data-i18n-en="These two agents wrap CLUB and SCLUB with an explicit exploration-then-exploitation switch. They start with forced random exploration until every user's confidence radius is small enough, then hand control back to the clustering policy." data-i18n-zh="这两个算法是在 CLUB 和 SCLUB 之上额外包了一层"先探索、后利用"的切换逻辑。它们一开始强制随机探索，直到所有用户的置信半径都足够小，再把控制权交回聚类策略。">These two agents wrap CLUB and SCLUB with an explicit exploration-then-exploitation switch. They start with forced random exploration until every user's confidence radius is small enough, then hand control back to the clustering policy.</p>
+
+  <div class="formula-box">
+    <p class="lang-en">The switch is triggered when, for every user, the confidence radius falls below `distances / 4`. Before that happens, action selection is purely random. After the switch, `UniCorn` behaves like `CLUB` and `UniSCorn` behaves like `SCLUB`.</p>
+    <p class="lang-zh">切换条件是：对所有用户而言，置信半径都已经小于 `distances / 4`。在此之前，动作选择完全随机；一旦切换完成，`UniCorn` 就退回到 `CLUB` 的行为方式，`UniSCorn` 则退回到 `SCLUB`。</p>
+  </div>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Parameter</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>distances</code></td><td>Target separation scale used in the switch criterion.</td></tr>
+          <tr><td><code>alpha_unicorn</code> / <code>alpha_uniscorn</code></td><td>Confidence scaling used in the switch check.</td></tr>
+          <tr><td>Inherited parameters</td><td>All base CLUB / SCLUB parameters remain active after the switch.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>参数</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>distances</code></td><td>切换判据里使用的目标分离尺度。</td></tr>
+          <tr><td><code>alpha_unicorn</code> / <code>alpha_uniscorn</code></td><td>切换检查中使用的置信缩放系数。</td></tr>
+          <tr><td>继承参数</td><td>切换之后，原始 CLUB / SCLUB 的参数仍然继续生效。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: NEURAL BANDITS
+═════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-agent-neural">
+  <div class="section-kicker" data-i18n-en="Algorithm Family" data-i18n-zh="算法家族">Algorithm Family</div>
+  <h2 data-i18n-en="Neural Bandits" data-i18n-zh="神经 Bandit">Neural Bandits</h2>
+  <p class="section-lead" data-i18n-en="The neural family in this repository splits into five practical ideas: UCB-style uncertainty on a learned network, Thompson-style posterior sampling, epsilon-greedy neural baselines, EE-Net's dual-head design, and CNN encoders for visual arm contexts." data-i18n-zh="本仓库的神经算法家族可以拆成五类实用思想：在神经网络上做 UCB 不确定性估计、做 Thompson 后验采样、做 epsilon-greedy 神经 baseline、做 EE-Net 的双头结构，以及针对视觉臂 context 的 CNN 编码器。">The neural family in this repository splits into five practical ideas: UCB-style uncertainty on a learned network, Thompson-style posterior sampling, epsilon-greedy neural baselines, EE-Net's dual-head design, and CNN encoders for visual arm contexts.</p>
+
+  <h3 class="subsection-title" data-i18n-en="NeuralUCB" data-i18n-zh="NeuralUCB">NeuralUCB</h3>
+  <p class="section-body-p lang-en">`NeuralUCBAgent` fits a small MLP reward model, then computes a diagonalized uncertainty estimate from the gradient of the network output with respect to the trainable parameters. The vector `U` stores accumulated squared gradients and acts like a diagonal precision matrix.</p>
+  <p class="section-body-p lang-zh">`NeuralUCBAgent` 会先拟合一个小型 MLP 奖励模型，再利用输出对网络参数的梯度来计算对角近似的不确定性。向量 `U` 累积了平方梯度，可以看成一个对角精度矩阵。</p>
+
+  <h3 class="subsection-title" data-i18n-en="NeuralTS" data-i18n-zh="NeuralTS">NeuralTS</h3>
+  <p class="section-body-p lang-en">`NeuralTSAgent` keeps a diagonal design vector and samples reward estimates from a Gaussian centered at the network output. Compared with NeuralUCB, the exploration behavior is stochastic rather than optimistic, and the design update uses a gradient scaled by `1 / sqrt(hidden)`.</p>
+  <p class="section-body-p lang-zh">`NeuralTSAgent` 维护一个对角 design 向量，并从以网络输出为均值的高斯分布中采样奖励估计。和 NeuralUCB 相比，它的探索是随机采样式的，而不是乐观上界式的；同时 design 更新里还会使用 `1 / sqrt(hidden)` 缩放梯度。</p>
+
+  <h3 class="subsection-title" data-i18n-en="Neural Epsilon" data-i18n-zh="Neural Epsilon">Neural Epsilon</h3>
+  <p class="section-body-p lang-en">`NeuralEpsilonAgent` is the simplest neural baseline: one MLP predicts reward and epsilon-greedy performs exploration. If this agent already works well, it often means representation learning matters more than sophisticated uncertainty calibration.</p>
+  <p class="section-body-p lang-zh">`NeuralEpsilonAgent` 是最简单的神经 baseline：一个 MLP 负责预测奖励，epsilon-greedy 负责探索。如果这个算法已经表现不错，往往说明"表征学习"比复杂不确定性校准更重要。</p>
+
+  <h3 class="subsection-title" data-i18n-en="EE-Net" data-i18n-zh="EE-Net">EE-Net</h3>
+  <p class="section-body-p lang-en">`EENetAgent` maintains three possible networks: an exploitation network, an exploration network that reads pooled gradient statistics, and an optional decision-maker network. The exploration target is constructed from residual reward, so uncertainty learning becomes a learned supervised problem rather than a hand-crafted bonus.</p>
+  <p class="section-body-p lang-zh">`EENetAgent` 最多会维护三张网络：利用网络、读取 pooled gradient 统计量的探索网络，以及一个可选决策网络。其探索目标来自"奖励残差"，因此不确定性学习被转成了一个可学习的监督问题，而不是手工设计 bonus。</p>
+
+  <h3 class="subsection-title" data-i18n-en="CNN Variants" data-i18n-zh="CNN 变体">CNN Variants</h3>
+  <p class="section-body-p lang-en">`cnn_ucb`, `cnn_ts`, and `cnn_epsilon` share convolutional encoders from `_cnn_networks.py`. Use them when each arm context is an image or grid tensor rather than a flat feature vector. They pair naturally with the official-style dataset wrappers such as MNIST, CIFAR-10, and NotMNIST.</p>
+  <p class="section-body-p lang-zh">`cnn_ucb`、`cnn_ts`、`cnn_epsilon` 共享 `_cnn_networks.py` 里的卷积编码器。它们适用于"每个臂的 context 是图像或网格张量，而不是扁平向量"的场景，最自然的搭配就是 MNIST、CIFAR-10、NotMNIST 这类官方风格数据集包装器。</p>
+
+  <div class="lang-en">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>Family</th><th>Main knobs</th><th>Best setting</th></tr></thead>
+        <tbody>
+          <tr><td><code>neural_ucb</code></td><td><code>hidden</code>, <code>lam</code>, <code>nu</code>, <code>train_every</code></td><td>Non-linear tabular or dense vector contexts.</td></tr>
+          <tr><td><code>neural_ts</code></td><td><code>hidden</code>, <code>nu</code>, <code>lr</code>, <code>train_every</code></td><td>Same as above, but when you prefer randomized exploration.</td></tr>
+          <tr><td><code>neural_epsilon</code></td><td><code>hidden</code>, <code>p</code>, <code>lr</code>, <code>train_every</code></td><td>Representation-learning baseline.</td></tr>
+          <tr><td><code>eenet</code></td><td><code>pool_step_size</code>, <code>lr_exploit</code>, <code>lr_explore</code>, <code>train_every</code></td><td>When you want a learned exploration signal instead of manual UCB calibration.</td></tr>
+          <tr><td><code>cnn_*</code></td><td><code>if_2d</code>, <code>in_channel</code>, <code>kernel_s</code>, optimizer knobs</td><td>Image / grid / spatial arm contexts.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="lang-zh">
+    <div class="param-table-wrap">
+      <table class="agent-table">
+        <thead><tr><th>家族</th><th>主要参数</th><th>最适合的 setting</th></tr></thead>
+        <tbody>
+          <tr><td><code>neural_ucb</code></td><td><code>hidden</code>、<code>lam</code>、<code>nu</code>、<code>train_every</code></td><td>非线性表格型或稠密向量 context。</td></tr>
+          <tr><td><code>neural_ts</code></td><td><code>hidden</code>、<code>nu</code>、<code>lr</code>、<code>train_every</code></td><td>同上，但更偏好随机化探索时。</td></tr>
+          <tr><td><code>neural_epsilon</code></td><td><code>hidden</code>、<code>p</code>、<code>lr</code>、<code>train_every</code></td><td>表征学习 baseline。</td></tr>
+          <tr><td><code>eenet</code></td><td><code>pool_step_size</code>、<code>lr_exploit</code>、<code>lr_explore</code>、<code>train_every</code></td><td>想用"可学习探索信号"替代手动 UCB 校准时。</td></tr>
+          <tr><td><code>cnn_*</code></td><td><code>if_2d</code>、<code>in_channel</code>、<code>kernel_s</code> 以及优化器参数</td><td>图像 / 网格 / 空间结构 arm context。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout callout-warn">
+    <span class="callout-icon">🧠</span>
+    <div>
+      <strong data-i18n-en="Operational advice" data-i18n-zh="实践建议">Operational advice</strong>
+      <p class="lang-en">Neural agents need informative per-arm contexts and enough interactions to train a useful representation. They are usually a poor fit for the reward-only `mab` setting and should be paired with `synthetic`, `bandit_dataset`, or carefully engineered `real_data` features.</p>
+      <p class="lang-zh">神经算法必须依赖"有信息量的按臂 context"以及足够多的交互，才能学出有效表征。它们通常并不适合 reward-only 的 `mab` setting，更适合与 `synthetic`、`bandit_dataset` 或经过认真特征工程的 `real_data` 搭配。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: CLI
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-cli">
+  <div class="section-kicker" id="cli-kicker">CLI Reference</div>
+  <h2 id="cli-title">Command-Line Interface</h2>
+  <p class="section-lead" id="cli-lead">The <code>bandit-lib</code> command is installed alongside the package. All subcommands accept <code>--help</code> for full option descriptions.</p>
+
+  <div class="cli-block">
+    <div class="cli-label" id="cli-list-label">List all registered agents or environments</div>
+    <pre class="docs-code"><code>bandit-lib list --agents
+bandit-lib list --envs</code></pre>
+  </div>
+
+  <div class="cli-block">
+    <div class="cli-label" id="cli-compare-label">Head-to-head comparison</div>
+    <pre class="docs-code"><code>bandit-lib compare linucb club sclub unicorn \
+  --env clustering \
+  --steps 5000 \
+  --runs 10 \
+  --output results/compare/</code></pre>
+  </div>
+
+  <div class="cli-block">
+    <div class="cli-label" id="cli-run-label">Custom experiment with parameter overrides</div>
+    <pre class="docs-code"><code>bandit-lib run \
+  --agents linucb ucb1 egreedy thompson \
+  --env synthetic \
+  --steps 10000 \
+  --runs 5 \
+  --agent-params '{"linucb": {"alpha": 2.0}}' \
+  --env-params '{"dim": 20, "noise_std": 0.3}'</code></pre>
+  </div>
+
+  <div class="cli-block">
+    <div class="cli-label" id="cli-ablation-label">Single-parameter ablation sweep</div>
+    <pre class="docs-code"><code>bandit-lib ablation linucb alpha 0.1 0.5 1.0 2.0 5.0 \
+  --env clustering \
+  --steps 5000 \
+  --runs 5</code></pre>
+  </div>
+
+  <div class="cli-block">
+    <div class="cli-label" id="cli-explore-label">Exploration benchmark across parameter range</div>
+    <pre class="docs-code"><code>bandit-lib explore \
+  --agents linucb ucb1 egreedy thompson \
+  --env synthetic \
+  --steps 2000 \
+  --runs 3 \
+  --output results/explore/</code></pre>
+  </div>
+
+  <h3 class="subsection-title">Global flags</h3>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th>Flag</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>--steps N</code></td><td>5000</td><td>Number of rounds per run</td></tr>
+        <tr><td><code>--runs N</code></td><td>5</td><td>Repeated runs for statistical averaging</td></tr>
+        <tr><td><code>--seed N</code></td><td>42</td><td>Global random seed (set for reproducibility)</td></tr>
+        <tr><td><code>--output PATH</code></td><td>results/</td><td>Directory for saved plots and JSON exports</td></tr>
+        <tr><td><code>--no-plot</code></td><td>—</td><td>Suppress matplotlib output (useful in CI)</td></tr>
+        <tr><td><code>--parallel</code></td><td>—</td><td>Run agents in parallel using joblib</td></tr>
+        <tr><td><code>--n-jobs N</code></td><td>-1</td><td>Number of parallel workers (-1 = all cores)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: REPRODUCIBLE EVALUATION
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-evaluation">
+  <div class="section-kicker" data-i18n-en="Reproducible Evaluation" data-i18n-zh="可复现评测">Reproducible Evaluation</div>
+  <h2 data-i18n-en="From playground runs to frozen benchmarks" data-i18n-zh="从快速实验到冻结 benchmark">From playground runs to frozen benchmarks</h2>
+  <p class="section-lead lang-en"><code>bandit-lib</code> is the fast algorithm playground. The separately versioned <code>bandit-docker-eval</code> package is the canonical arena for paper numbers, resource isolation, frozen contracts, and versioned JSON reports. Both packages live in this monorepo and are tested together.</p>
+  <p class="section-lead lang-zh"><code>bandit-lib</code> 用于快速开发和探索算法；独立版本的 <code>bandit-docker-eval</code> 则负责论文数值、资源隔离、冻结合同和版本化 JSON 报告。两个包位于同一个 monorepo，并由同一套 CI 做集成验证。</p>
+
+  <div class="docs-feature-grid">
+    <div class="feature-card">
+      <strong>step</strong>
+      <p class="lang-en">One user and one feedback event per environment step.</p>
+      <p class="lang-zh">每个环境 step 包含一个用户和一次反馈。</p>
+    </div>
+    <div class="feature-card">
+      <strong>round</strong>
+      <p class="lang-en">Zero, one, or many arrivals per time slot, with periodic or budgeted observation and batched delivery.</p>
+      <p class="lang-zh">每个时间槽允许零个、一个或多个到达，并支持周期/预算观测和批量反馈释放。</p>
+    </div>
+    <div class="feature-card">
+      <strong>task_set</strong>
+      <p class="lang-en">An arbitrary active task set with independent decision and feedback barriers.</p>
+      <p class="lang-zh">任意活动任务集合，决策屏障和反馈释放彼此独立。</p>
+    </div>
+    <div class="feature-card">
+      <strong>replay</strong>
+      <p class="lang-en">Chronological logged-bandit replay with explicit propensities and OPE diagnostics.</p>
+      <p class="lang-zh">按时间顺序回放真实日志，并显式使用 propensity 和 OPE 诊断。</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title" data-i18n-en="Run a local arena benchmark" data-i18n-zh="运行本地 arena benchmark">Run a local arena benchmark</h3>
+  <pre class="docs-code"><code>uv sync --extra dev --extra benchmark
+uv run bandit-eval benchmark \
+  --datasets synthetic \
+  --agents linucb club \
+  --steps 1000 --runs 3 --local</code></pre>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">📊</span>
+    <div>
+      <strong data-i18n-en="Inspect the public report" data-i18n-zh="查看公开报告">Inspect the public report</strong>
+      <p class="lang-en">Open <a href="benchmark.html">Benchmark Reports</a> and drop the generated <code>benchmark_report.json</code>. The viewer reads only the public report schema and never accesses private evaluator state.</p>
+      <p class="lang-zh">打开 <a href="benchmark.html">Benchmark Reports</a>，拖入生成的 <code>benchmark_report.json</code>。页面只读取公开报告格式，不访问评估器私有状态。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: ARCHITECTURE
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-arch">
+  <div class="section-kicker" id="arch-kicker">Architecture</div>
+  <h2 id="arch-title">Codebase Map</h2>
+  <p class="section-lead" id="arch-lead">The monorepo keeps algorithm development and reproducible evaluation in separate Python packages, with one workspace, CI matrix, and public documentation/report boundary.</p>
+
+  <div class="arch-tree">
+    <span class="arch-folder">bandit-lib/</span>
+    <div class="arch-children">
+      <div class="arch-item">
+        <span class="arch-folder">src/bandit_lib/</span>
+        <span class="arch-desc" id="arch-core">Algorithms, exploratory environments, runners, metrics, and dashboard backend</span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">packages/bandit-docker-eval/</span>
+        <span class="arch-desc">Canonical arena, Docker isolation, frozen contracts, replay/OPE, and versioned reports</span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">docs/web/</span>
+        <span class="arch-desc">Unified documentation, explorer, experiment runner, and benchmark report viewer</span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">src/bandit_lib/agents/</span>
+        <span class="arch-desc" id="arch-agents">All algorithm implementations — <code>classical.py</code>, <code>periodic_offline.py</code>, <code>clustering.py</code>, <code>neural.py</code></span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">src/bandit_lib/envs/</span>
+        <span class="arch-desc" id="arch-envs">Environment definitions — synthetic, clustering, heterogeneous, real-data wrappers</span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">src/bandit_lib/evaluation/</span>
+        <span class="arch-desc" id="arch-eval">Evaluator loop, visualization, and dashboard payload builder</span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">src/bandit_lib/experiment/</span>
+        <span class="arch-desc" id="arch-exp">Runner, registry, config management, ablation tooling</span>
+      </div>
+      <div class="arch-item">
+        <span class="arch-folder">scripts/</span>
+        <span class="arch-desc" id="arch-examples">Runnable dashboard, profiling, and experiment scripts</span>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="subsection-title" id="arch-abstractions-title">Key abstractions</h3>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th id="arch-th-class">Class</th><th id="arch-th-module">Module</th><th id="arch-th-responsibility">Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td><code>BaseAgent</code></td><td>core/agent.py</td><td id="arch-desc-baseagent">Defines <code>select_arm()</code> and <code>update()</code> contract</td></tr>
+        <tr><td><code>BaseEnv</code></td><td>core/env.py</td><td id="arch-desc-baseenv">Defines <code>step()</code> and <code>reset()</code> contract</td></tr>
+        <tr><td><code>MetricTracker</code></td><td>core/tracker.py</td><td id="arch-desc-tracker">Per-run regret, reward, and selection-frequency accumulation</td></tr>
+        <tr><td><code>ExperimentConfig</code></td><td>experiment/config.py</td><td id="arch-desc-config">Immutable, serialisable experiment specification</td></tr>
+        <tr><td><code>ExperimentRunner</code></td><td>experiment/runner_v2.py</td><td id="arch-desc-runner">Runs config, handles parallelism, returns typed results</td></tr>
+        <tr><td><code>Registry</code></td><td>experiment/registry.py</td><td id="arch-desc-registry">Maps string keys to agent/environment classes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">🔌</span>
+    <div>
+      <strong id="callout-extend-title">Adding a new agent</strong>
+      <p id="callout-extend-body">Subclass BaseAgent in core/agent.py, implement select_arm() and update(), then register the key in experiment/registry.py. All CLI commands and ExperimentRunner pick it up automatically.</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title" id="arch-step-title">Step-by-step: adding an agent</h3>
+  <div class="docs-steps">
+    <div class="docs-step">
+      <div class="step-number">1</div>
+      <div class="step-body">
+        <strong id="arch-step1-title">Subclass BaseAgent</strong>
+        <pre class="docs-code"><code># bandit_lib/agents/my_agent.py
+from bandit_lib.core.agent import BaseAgent
+import numpy as np
+
+class MyAgent(BaseAgent):
+    def __init__(self, n_arms, dim, my_param=1.0):
+        self.n_arms = n_arms
+        self.my_param = my_param
+        self.counts = np.zeros(n_arms)
+        self.values = np.zeros(n_arms)
+
+    def select_arm(self, context=None):
+        ucb = self.values + self.my_param * np.sqrt(
+            np.log(max(1, self.counts.sum())) / np.maximum(self.counts, 1)
+        )
+        return int(np.argmax(ucb))
+
+    def update(self, arm, reward, context=None):
+        self.counts[arm] += 1
+        self.values[arm] += (reward - self.values[arm]) / self.counts[arm]</code></pre>
+      </div>
+    </div>
+    <div class="docs-step">
+      <div class="step-number">2</div>
+      <div class="step-body">
+        <strong id="arch-step2-title">Register the key</strong>
+        <pre class="docs-code"><code># bandit_lib/experiment/registry.py
+from bandit_lib.agents.my_agent import MyAgent
+
+AGENT_REGISTRY["my_agent"] = MyAgent</code></pre>
+      </div>
+    </div>
+    <div class="docs-step">
+      <div class="step-number">3</div>
+      <div class="step-body">
+        <strong id="arch-step3-title">Use it anywhere</strong>
+        <pre class="docs-code"><code>from bandit_lib import compare_agents
+
+results = compare_agents(
+    agent_names=["linucb", "my_agent"],
+    env="synthetic",
+    n_steps=5000,
+)</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: EXPLORATION PARAMS
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-explore">
+  <div class="section-kicker" id="explore-kicker">Exploration</div>
+  <h2 id="explore-title">Exploration Parameters</h2>
+  <p class="section-lead" id="explore-lead">Classical agents each have one primary exploration knob. Getting this right usually matters more than the algorithm choice for moderate T.</p>
+
+  <div class="callout callout-info">
+    <span class="callout-icon">📖</span>
+    <div>
+      <strong id="explore-why-title">Why exploration tuning matters</strong>
+      <p id="explore-why-body">Too little exploration → the agent gets stuck on a sub-optimal arm. Too much → regret grows linearly. The optimal setting depends on the noise level, the number of arms, and T. Use <code>run_exploration_benchmark</code> to find good defaults automatically.</p>
+    </div>
+  </div>
+
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead>
+        <tr>
+          <th id="th-agent-e">Agent</th>
+          <th id="th-param-e">Parameter</th>
+          <th id="th-role-e">Role</th>
+          <th id="th-default-e">Typical Range</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>linucb</code></td><td><code>alpha</code></td><td id="role-alpha">Confidence ellipsoid half-width</td><td>0.1 – 5.0</td></tr>
+        <tr><td><code>ucb1</code></td><td><code>c</code></td><td id="role-c">UCB bonus multiplier</td><td>0.5 – 4.0</td></tr>
+        <tr><td><code>egreedy</code></td><td><code>epsilon</code></td><td id="role-epsilon">Random exploration probability</td><td>0.01 – 0.3</td></tr>
+        <tr><td><code>thompson</code></td><td><code>v</code></td><td id="role-v">Posterior variance inflation</td><td>0.1 – 2.0</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subsection-title" id="explore-benchmark-title">Automated benchmark</h3>
+  <pre class="docs-code"><code>from bandit_lib.experiment.exploration import run_exploration_benchmark
+
+report = run_exploration_benchmark(
+    agents=["linucb", "ucb1", "egreedy", "thompson"],
+    env="synthetic",
+    n_steps=2000,
+    n_runs=3,
+    # custom ranges (optional)
+    param_grid={
+        "linucb":   {"alpha": [0.1, 0.5, 1.0, 2.0, 5.0]},
+        "egreedy":  {"epsilon": [0.01, 0.05, 0.1, 0.2]},
+    },
+)
+print(report.best_by_agent)
+# {"linucb": {"alpha": 1.0, "cumulative_regret": 312.4}, ...}
+
+report.plot_heatmap()            # regret vs param across agents</code></pre>
+
+  <h3 class="subsection-title" id="explore-tuning-title">Tuning guidelines</h3>
+  <ul class="section-ul">
+    <li id="explore-tuning-li1"><strong>Start with the benchmark</strong> — run it on a small T first (2000 steps) and scale up the winner.</li>
+    <li id="explore-tuning-li2"><strong>For linucb:</strong> alpha ≈ 1.0 is a safe default; increase if regret looks linear early, decrease if exploration is wasteful late.</li>
+    <li id="explore-tuning-li3"><strong>For egreedy:</strong> epsilon = 0.05–0.1 works well for ≥ 10 arms; use decaying epsilon for very long horizons.</li>
+    <li id="explore-tuning-li4"><strong>For ucb1:</strong> the theoretical c = √2 ≈ 1.41 is often too high in practice; try c = 0.5–1.0 on real data.</li>
+    <li id="explore-tuning-li5"><strong>For thompson:</strong> v = 1.0 is usually fine; increase if posterior is too tight and under-explores.</li>
+  </ul>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: TESTING
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-testing">
+  <div class="section-kicker" id="testing-kicker">Testing</div>
+  <h2 id="testing-title">Running the Test Suite</h2>
+  <p class="section-lead" id="testing-lead">490+ deterministic, network-free tests. Run them before any pull request.</p>
+
+  <pre class="docs-code"><code>uv sync --extra dev --extra benchmark
+
+# Library + cross-package integration
+uv run python -m pytest tests/ -q
+
+# Canonical arena
+uv run python -m pytest packages/bandit-docker-eval/tests/ -q
+
+# Single file
+uv run python -m pytest tests/test_agents.py -v
+
+# Run with coverage
+uv run python -m pytest tests/ --cov=bandit_lib --cov-report=term-missing</code></pre>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">✅</span>
+    <div>
+      <strong id="callout-test-title">Test coverage</strong>
+      <p id="callout-test-body">Agent select/update cycles, environment step consistency, config round-trips, exploration benchmark, HTML payload generator, and local server endpoints.</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title" id="testing-categories-title">Test categories</h3>
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead><tr><th id="testing-th-file">File</th><th id="testing-th-covers">What it covers</th></tr></thead>
+      <tbody>
+        <tr><td><code>test_agents.py</code></td><td id="testing-desc-agents">select_arm / update correctness for all 14 agents; deterministic under fixed seed</td></tr>
+        <tr><td><code>test_envs.py</code></td><td id="testing-desc-envs">Environment step consistency, reward bounds, distribution sampling</td></tr>
+        <tr><td><code>test_runner.py</code></td><td id="testing-desc-runner">ExperimentRunner round-trips, config serialisation, parallel execution</td></tr>
+        <tr><td><code>test_exploration.py</code></td><td id="testing-desc-exploration">Benchmark returns correct best-param dict; grid coverage</td></tr>
+        <tr><td><code>test_payload.py</code></td><td id="testing-desc-payload">HTML dashboard payload generator produces valid JSON</td></tr>
+        <tr><td><code>test_server.py</code></td><td id="testing-desc-server">Local API endpoints (health, get, post) return correct status codes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subsection-title" id="testing-write-title">Writing a new test</h3>
+  <pre class="docs-code"><code># tests/test_my_agent.py
+import pytest
+from bandit_lib.agents import get_agent
+import numpy as np
+
+@pytest.fixture
+def agent():
+    return get_agent("my_agent", n_arms=5, dim=10)
+
+def test_select_arm_returns_valid_index(agent):
+    rng = np.random.default_rng(0)
+    context = rng.standard_normal(10)
+    arm = agent.select_arm(context)
+    assert 0 <= arm < 5
+
+def test_update_does_not_raise(agent):
+    rng = np.random.default_rng(0)
+    context = rng.standard_normal(10)
+    agent.update(0, 1.0, context)  # should not raise</code></pre>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: DASHBOARD
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-dashboard">
+  <div class="section-kicker" id="dash-kicker">Dashboard</div>
+  <h2 id="dash-title">Running the Interactive Dashboard</h2>
+  <p class="section-lead" id="dash-lead">The dashboard gives you live geometry plots, parameter sliders, and data-pipeline visualization — all served from a local Python process.</p>
+
+  <div class="docs-steps">
+    <div class="docs-step">
+      <div class="step-number">1</div>
+      <div class="step-body">
+        <strong>Start the local server</strong>
+        <div class="cli-label" id="dash-run-label">Default port 8765</div>
+        <pre class="docs-code"><code>python scripts/run_web_dashboard.py</code></pre>
+      </div>
+    </div>
+    <div class="docs-step">
+      <div class="step-number">2</div>
+      <div class="step-body">
+        <strong id="dash-port-label">Custom port</strong>
+        <pre class="docs-code"><code>python scripts/run_web_dashboard.py --port 9000</code></pre>
+      </div>
+    </div>
+    <div class="docs-step">
+      <div class="step-number">3</div>
+      <div class="step-body">
+        <strong id="dash-step3-title">Open in browser</strong>
+        <p class="section-body-p" id="dash-step3-body">The terminal prints the URL. Open it in any modern browser — Chrome, Firefox, or Safari.</p>
+      </div>
+    </div>
+    <div class="docs-step">
+      <div class="step-number">4</div>
+      <div class="step-body">
+        <strong>Static export (no server)</strong>
+        <div class="cli-label" id="dash-build-label">Generates docs/web/demo-data.js with a frozen snapshot</div>
+        <pre class="docs-code"><code>python examples/build_web_dashboard.py</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-note">
+    <span class="callout-icon">🌐</span>
+    <div>
+      <strong id="callout-dash-title">Default URL</strong>
+      <p id="callout-dash-body">The server prints its address on startup — typically http://127.0.0.1:8765. Open it in any modern browser.</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title">Dashboard features</h3>
+  <ul class="section-ul">
+    <li><strong>Environment switcher</strong> — switch between Synthetic, Clustering, and Heterogeneous environments in real time.</li>
+    <li><strong>Live parameter controls</strong> — edit distribution type, number of arms, dimension, and noise level; click Apply to regenerate plots.</li>
+    <li><strong>Geometry plots</strong> — projected θ vectors and item embeddings visualised as 2D scatter plots coloured by cluster.</li>
+    <li><strong>Reward structure</strong> — bar chart of per-arm expected rewards.</li>
+    <li><strong>Similarity heatmap</strong> — pairwise user or arm similarity under the current configuration.</li>
+    <li><strong>Data pipeline</strong> — step-by-step visual of how raw data is loaded and transformed into features.</li>
+    <li><strong>Bilingual UI</strong> — EN / 中文 switching persists across page loads.</li>
+  </ul>
+
+  <h3 class="subsection-title" id="dash-storage-title">Storage layout</h3>
+  <p class="section-body-p" id="dash-storage-lead">All generated data is isolated under storage/dashboard/. The docs frontend never writes there.</p>
+  <pre class="docs-code"><code>storage/
+  dashboard/
+    current/
+      config.json       ← active parameter set
+      payload.json      ← latest rendered data
+    history/
+      2024-01-15T12:30:00.json
+      2024-01-15T13:45:22.json
+    exports/
+      demo-data.js      ← static snapshot for offline use</code></pre>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: ENVIRONMENT KNOBS
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-knobs">
+  <div class="section-kicker" id="knobs-kicker">Reference</div>
+  <h2 id="knobs-title">Environment Knobs</h2>
+  <p class="section-lead" id="knobs-lead">Every synthetic environment exposes these parameters. They map 1-to-1 onto the dashboard control panel.</p>
+
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead>
+        <tr>
+          <th id="th-knob">Parameter</th>
+          <th id="th-knob-env">Environments</th>
+          <th id="th-knob-desc">Effect</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>n_arms</code> / <code>total_arms</code></td><td id="env-knob-1a">All</td><td id="env-knob-1b">Candidates per round and global item-pool size.</td></tr>
+        <tr><td><code>dim</code></td><td id="env-knob-2a">All</td><td id="env-knob-2b">Feature dimension shared by θ vectors and item embeddings.</td></tr>
+        <tr><td><code>n_users</code> / <code>n_clusters</code></td><td id="env-knob-3a">clustering, heterogeneous</td><td id="env-knob-3b">Number of users and latent user clusters.</td></tr>
+        <tr><td><code>theta_distribution</code></td><td id="env-knob-4a">All</td><td id="env-knob-4b">Prior family for hidden reward weights. <code>gmm</code> gives visible cluster structure.</td></tr>
+        <tr><td><code>item_distribution</code></td><td id="env-knob-5a">clustering, heterogeneous</td><td id="env-knob-5b">Prior family for the item pool. <code>sparse</code> and <code>gmm</code> are most interpretable.</td></tr>
+        <tr><td><code>noise_std</code></td><td id="env-knob-6a">All</td><td id="env-knob-6b">Reward noise std around the linear score.</td></tr>
+        <tr><td><code>partial_agreement</code></td><td id="env-knob-7a">heterogeneous</td><td id="env-knob-7b">Overlap between user-cluster and item-cluster reward tensors.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout callout-tip">
+    <span class="callout-icon">🎛️</span>
+    <div>
+      <strong id="callout-knobs-title">Distribution families</strong>
+      <p id="callout-knobs-body">normal · uniform · gmm · sparse · hypercube · correlated</p>
+    </div>
+  </div>
+
+  <h3 class="subsection-title">Example configuration</h3>
+  <pre class="docs-code"><code>from bandit_lib.envs import get_env
+
+# A clustering environment designed for visual debugging
+env = get_env(
+    "clustering",
+    n_users=200,
+    n_clusters=4,
+    dim=20,
+    total_arms=50,
+    theta_distribution="gmm",            # visible cluster blobs
+    theta_distribution_params={
+        "n_components": 4,
+        "std": 0.4,
+    },
+    item_distribution="sparse",          # few high-value items
+    noise_std=0.1,
+    seed=42,
+)</code></pre>
+</section>
+
+<!-- ════════════════════════════════════════════════════════
+     PAGE: SERVER API
+════════════════════════════════════════════════════════ -->
+<section class="docs-section" id="section-api">
+  <div class="section-kicker" id="api-kicker">Server API</div>
+  <h2 id="api-title">Local Dashboard API</h2>
+  <p class="section-lead" id="api-lead">Three lightweight endpoints let the frontend stay in sync with the Python process. No authentication required.</p>
+
+  <div class="param-table-wrap">
+    <table class="agent-table">
+      <thead>
+        <tr>
+          <th id="th-api-method">Method</th>
+          <th id="th-api-path">Path</th>
+          <th id="th-api-desc">Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>GET</code></td><td><code>/api/health</code></td>
+          <td id="api-health-desc">Liveness check — returns <code>{"ok": true}</code>.</td>
+        </tr>
+        <tr>
+          <td><code>GET</code></td><td><code>/api/payload</code></td>
+          <td id="api-get-desc">Returns the current payload JSON and saves a timestamped snapshot under storage/dashboard/history/.</td>
+        </tr>
+        <tr>
+          <td><code>POST</code></td><td><code>/api/payload</code></td>
+          <td id="api-post-desc">Accepts a config-override JSON body. Rebuilds the environment payload and appends a history record.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subsection-title">POST /api/payload — request body</h3>
+  <pre class="docs-code"><code>{
+  "seed": 42,
+  "selected_env": "clustering",
+  "environments": {
+    "clustering": {
+      "n_users": 200,
+      "n_clusters": 4,
+      "theta_distribution": "gmm",
+      "item_distribution": "sparse",
+      "noise_std": 0.1
+    }
+  }
+}</code></pre>
+
+  <h3 class="subsection-title">GET /api/payload — response shape</h3>
+  <pre class="docs-code"><code>{
+  "generated_at": "2024-01-15T12:30:00.000Z",
+  "storage_root": "storage/dashboard",
+  "overview": { "title": {...}, "subtitle": {...} },
+  "controls": {
+    "schema": { "clustering": [...] },
+    "config":  { "seed": 42, "selected_env": "clustering", ... }
+  },
+  "environments": {
+    "clustering": {
+      "title": {...},
+      "params": {...},
+      "metrics": [...],
+      "scatters": [...],
+      "bars": [...],
+      "heatmaps": [...]
+    }
+  },
+  "pipeline": { "title": {...}, "steps": [...] }
+}</code></pre>
+
+  <h3 class="subsection-title">curl examples</h3>
+  <pre class="docs-code"><code># Health check
+curl http://127.0.0.1:8765/api/health
+
+# Get current payload
+curl http://127.0.0.1:8765/api/payload | python -m json.tool
+
+# Override environment config
+curl -X POST http://127.0.0.1:8765/api/payload \
+  -H "Content-Type: application/json" \
+  -d '{"selected_env":"synthetic","environments":{"synthetic":{"dim":10}}}'</code></pre>
+</section>
+
+</div>
+</main>
+
+<!-- ── Right TOC ── -->
+<aside class="page-toc" id="page-toc">
+  <p class="toc-label" id="toc-label">On this page</p>
+  <ul class="toc-list" id="toc-list"></ul>
+</aside>
+
+</div>
+</body>
+</html>

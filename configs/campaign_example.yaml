@@ -1,0 +1,36 @@
+# Example campaign: clustering bandits under two arrival laws.
+#
+#   bandit-lib run configs/campaign_example.yaml --dry-run      # list the 24 tasks
+#   bandit-lib run configs/campaign_example.yaml --jobs 4       # run; rerun to resume
+#   bandit-lib run configs/campaign_example.yaml --set steps=20000 seeds=0-9
+#   bandit-lib run configs/campaign_example.yaml --shard 1/4    # one quarter of the tasks
+#   bandit-lib report results/campaign_example --baseline linucb --plot curves.png
+#
+# Each (setting, agent, seed) task writes results/campaign_example/tasks/<id>.json.
+# The id is a hash of everything that determines the result, so changing a
+# parameter creates new tasks and keeps the old records.
+
+name: campaign_example
+steps: 5000
+seeds: 0-2              # "0-9", [1, 5, 9], or an int n meaning 0..n-1
+curve_points: 50        # points kept from each cumulative curve
+metrics: [regret, reward]
+
+env:
+  name: clustering
+  n_arms: 20
+  dim: 8
+  params:
+    n_users: 40
+    n_clusters: 4
+    noise_std: 0.5
+
+agents:                 # label: parameters ("agent:" selects the registry name)
+  linucb: {}
+  linucb_ind: {}
+  club: {}
+  sclub: {}
+
+sweep:                  # dotted path: values; the grid is the Cartesian product
+  env.params.arrival: [uniform, zipf]
+  # agents.club.alpha_cluster: [1.0, 1.75]   # varies one agent only

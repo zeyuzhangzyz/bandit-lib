@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bandit-docker-eval"
+description = "Docker-based evaluation harness for contextual bandit algorithms. Pairs with bandit-lib for fair, reproducible benchmarks."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Zeyu Zhang" }]
+keywords = ["bandit", "contextual-bandit", "benchmark", "evaluation", "docker", "reproducibility"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    # bandit-docker-eval is self-contained: it vendors its own copy of
+    # agents / envs / data loaders / core trackers / metrics so evaluation
+    # results are not affected when the main bandit-lib evolves. Only direct
+    # edits to ``src/bandit_docker_eval/`` change benchmark behavior.
+    "numpy>=1.26,<3.0",
+    "pyyaml>=5.4,<7.0",
+    "networkx>=2.6,<4.0",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/zeyuzhangzyz/bandit-lib/tree/main/packages/bandit-docker-eval"
+Repository = "https://github.com/zeyuzhangzyz/bandit-lib"
+Issues = "https://github.com/zeyuzhangzyz/bandit-lib/issues"
+"Monorepo (bandit-lib)" = "https://github.com/zeyuzhangzyz/bandit-lib"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4,<1.0",
+]
+neural = ["torch>=1.9,<3.0"]
+baselines = ["bandit-lib>=0.3.0"]
+
+[tool.uv.sources]
+bandit-lib = { workspace = true }
+
+[project.scripts]
+bandit-eval = "bandit_docker_eval.cli:main"
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "bandit_docker_eval._version.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]

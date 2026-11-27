@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Monorepo Lint & Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install workspace
+        run: uv sync --frozen --extra dev --extra benchmark --extra data
+
+      - name: Smoke test both packages
+        run: |
+          uv run python -c "import bandit_lib; print('bandit-lib', bandit_lib.__version__)"
+          uv run python -c "import bandit_docker_eval as be; print('bandit-docker-eval', be.__version__); assert 'linucb' in be.list_agents()"
+          uv run bandit-lib list --agents
+          uv run bandit-eval --help
+
+      - name: Lint bandit-lib
+        run: uv run ruff check src tests
+
+      - name: Lint bandit-docker-eval
+        working-directory: packages/bandit-docker-eval
+        run: uv run ruff check src tests docker/entrypoint.py
+
+      - name: Test bandit-lib and integration
+        run: uv run python -m pytest tests/ -v --tb=short
+
+      - name: Test bandit-docker-eval
+        run: uv run python -m pytest packages/bandit-docker-eval/tests/ -v --tb=short
+
+      - name: Check frontend JavaScript
+        run: |
+          node --check docs/web/app.js
+          node --check docs/web/docs.js
+
+  numpy2:
+    name: NumPy 2 Compatibility
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install workspace
+        run: uv sync --frozen --extra dev --extra benchmark --extra data
+
+      - name: Upgrade to NumPy 2
+        run: uv pip install --python .venv/bin/python "numpy>=2,<3"
+
+      - name: Compatibility suites
+        run: |
+          uv run python -m pytest \
+            tests/test_agents.py \
+            tests/test_envs.py \
+            tests/test_cli_and_realdata.py \
+            tests/test_monorepo_integration.py \
+            -q
+          uv run python -m pytest packages/bandit-docker-eval/tests/ -q
+
+  docker-build:
+    name: Docker build (current contract)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        working-directory: packages/bandit-docker-eval
+        run: docker build -t bandit-eval -f docker/Dockerfile .
+      - name: Smoke-run entrypoint
+        run: |
+          docker run --rm --cpus=1 --memory=1g bandit-eval \
+            --dataset synthetic --agents linucb --steps 20 --runs 1 --n-arms 4

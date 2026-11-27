@@ -1,0 +1,78 @@
+# Default experiment configuration
+# Override any field via ExperimentConfig(field=value)
+
+experiment:
+  n_steps: 5000
+  seed: 42
+  trackers:
+    - regret
+    - reward
+    - time
+
+environment:
+  name: clustering
+  n_arms: 25
+  dim: 20
+  n_users: 50
+  params:
+    n_clusters: 5
+    total_arms: 200
+    noise_std: 1.0
+    arrival: uniform
+
+agents:
+  # Classical
+  linucb:
+    alpha: 1.0
+  ucb1:
+    c: 2.0
+  egreedy:
+    epsilon: 0.1
+  thompson:
+    v: 1.0
+
+  # Clustering
+  club:
+    alpha: 0.5
+    alpha_cluster: 1.75
+  sclub:
+    alpha: 0.5
+    alpha_cluster: 1.75
+  cofiba:
+    alpha: 0.5
+    alpha_p: 0.5
+  unicorn:
+    alpha: 0.5
+    alpha_cluster: 1.75
+  uniscorn:
+    alpha: 0.5
+    alpha_cluster: 1.75
+  locb:
+    alpha: 0.5
+
+  # Neural
+  neural_ucb:
+    hidden: 64
+    lr: 0.01
+    nu: 0.1
+  eenet:
+    hidden: 64
+    lr: 0.01
+    nu: 0.1
+
+arrival_models:
+  uniform: {}
+  round_robin: {}
+  zipf:
+    s: 1.2
+  periodic:
+    n_blocks: 5
+    block_len: 200
+    leak: 0.1
+  bursty:
+    burst_len: 50
+
+benchmark:
+  seeds: [42, 123, 456]
+  save_dir: results/benchmark
+  plot: true

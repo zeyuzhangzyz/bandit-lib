@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bandit Library 评测报告页面：比较 Bandit 基线算法、实验环境、交互协议与常用指标。">
+  <title>评测报告 — Bandit Library</title>
+  <link rel="stylesheet" href="./benchmark.css?v=5">
+  <script defer src="./benchmark.js?v=7"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="index.html" aria-label="Bandit Library 文档首页">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span>
+        <strong>Bandit Library</strong>
+        <small data-i18n="brandSubtitle">基线算法与实验评测</small>
+      </span>
+    </a>
+
+    <nav class="app-nav" aria-label="Bandit Library">
+      <a href="index.html" data-i18n="navDocs">文档</a>
+      <a href="dashboard.html" data-i18n="navExplorer">环境探索</a>
+      <a href="runner.html" data-i18n="navRunner">运行实验</a>
+      <a href="benchmark.html" class="active" aria-current="page" data-i18n="navReports">指标报告</a>
+    </nav>
+
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button id="lang-zh" class="active" type="button">中文</button>
+      <button id="lang-en" type="button">EN</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="report-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="heroEyebrow">BANDIT EVALUATION</p>
+        <h1 id="page-title" data-i18n="heroTitle">Bandit 实验报告</h1>
+        <p data-i18n="heroSubtitle">读取标准评测报告，比较基线算法、实验环境、交互模式和反馈指标。报告仅在本地浏览器中解析。</p>
+      </div>
+    </section>
+
+    <section id="drop" class="import-card" aria-describedby="import-help">
+      <div class="import-icon" aria-hidden="true">↗</div>
+      <div class="import-copy">
+        <p class="import-kicker" data-i18n="importKicker">REPORT INPUT</p>
+        <h2 data-i18n="importTitle">载入评测报告</h2>
+        <p id="import-help" data-i18n="importHelp">支持 arena_index.json、framework_smoke_summary.json、benchmark_report.json 和 significance.json。</p>
+      </div>
+      <div class="import-actions">
+        <button id="choose-file" class="button button-primary" type="button" data-i18n="chooseFile">选择 JSON</button>
+        <button id="load-demo" class="button button-secondary" type="button" data-i18n="loadDemo">示例报告</button>
+      </div>
+      <input id="file" type="file" accept="application/json,.json" multiple hidden>
+    </section>
+
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+    <div id="content" class="report-content"></div>
+
+    <section id="metric-primer" class="metric-primer" aria-labelledby="metric-primer-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="primerEyebrow">METRICS</p>
+          <h2 id="metric-primer-title" data-i18n="primerTitle">常用评测指标</h2>
+        </div>
+        <p data-i18n="primerSubtitle">指标的适用范围取决于奖励与反馈类型；“—”表示该指标不适用。</p>
+      </div>
+      <div class="primer-grid">
+        <article class="primer-card">
+          <span class="metric-direction up">↑</span>
+          <h3>Reward</h3>
+          <p data-i18n="metricReward">平均观测奖励。仅应在奖励尺度一致的设置中比较。</p>
+        </article>
+        <article class="primer-card">
+          <span class="metric-direction down">↓</span>
+          <h3>Regret</h3>
+          <p data-i18n="metricRegret">所选动作与 oracle 最优动作之间的奖励差距，越低越好。</p>
+        </article>
+        <article class="primer-card">
+          <span class="metric-direction up">↑</span>
+          <h3>Hit rate / NDCG@1</h3>
+          <p data-i18n="metricRanking">最优臂命中率与 top-1 排序质量，用于评价动作选择。</p>
+        </article>
+        <article class="primer-card">
+          <span class="metric-direction neutral">0/1</span>
+          <h3>CTR</h3>
+          <p data-i18n="metricCtr">二元奖励中的正反馈比例；不用于连续奖励或一般矩阵评分。</p>
+        </article>
+        <article class="primer-card">
+          <span class="metric-direction zero">0</span>
+          <h3>Pending feedback</h3>
+          <p data-i18n="metricPending">评测结束时尚未释放的反馈数量，用于检查延迟反馈流程。</p>
+        </article>
+        <article class="primer-card">
+          <span class="metric-direction down">↓</span>
+          <h3>Time / Peak RSS</h3>
+          <p data-i18n="metricEfficiency">算法交互耗时与端到端耗时，以及单次隔离运行的峰值 RSS。效率只在相同协议与资源约束内比较。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Bandit Library · MIT</span>
+    <span data-i18n="footerCopy">Bandit 基线、环境与评测报告</span>
+  </footer>
+</body>
+</html>

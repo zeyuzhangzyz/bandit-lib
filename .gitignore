@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+.venv-cuda/
+venv/
+env/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Lint
+.ruff_cache/
+
+# Experiment outputs (generated at runtime)
+tmp_*/
+outputs/logs/*
+outputs/figures/*
+!outputs/logs/.gitkeep
+!outputs/figures/.gitkeep
+results/
+results_*/
+*.npy
+profile_output/
+
+# Separately-published snapshot of eval-pkg (kept out-of-tree)
+docker-eval-repo/
+
+# Data (downloaded separately)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+*.stackdump
+
+# Key files
+*.pub
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Generated docs / assets
+*.png
+*.pdf
+papers/
+storage/
+
+# Local agent tooling
+.claude/
+.agents/
+settings.json
+docker_eval/
+OSS_*.md
+SKILLS_*.md
+
+# Snapshot builds and fit sweeps from scripts/runs
+data/snapshots/
+outputs/fit/

@@ -1,0 +1,30 @@
+# Campaign that uses the agent, environment and metric of my_methods.py.
+#
+#   bandit-lib run examples/plugin/campaign.yaml --jobs 4
+#   bandit-lib report results/plugin_example --baseline linucb_ind
+#   bandit-lib report results/plugin_example --metric best_arm_rate.rate
+#
+# Metrics can be changed without touching code:
+#   bandit-lib run examples/plugin/campaign.yaml --set "metrics=[regret,best_arm_rate,time]"
+
+name: plugin_example
+plugins: [my_methods.py]   # relative to the current directory or to this file
+steps: 5000
+seeds: 0-2
+curve_points: 50
+metrics: [regret, best_arm_rate]
+
+env:
+  name: two_clusters
+  n_arms: 20
+  dim: 8
+  params: {n_users: 20, gap: 0.5, noise_std: 0.5}
+
+agents:
+  linucb_ind: {}
+  club: {}
+  ridge_egreedy: {epsilon: 0.05}
+
+sweep:
+  env.params.zipf_s: [0.0, 1.0]
+  agents.ridge_egreedy.epsilon: [0.02, 0.1]

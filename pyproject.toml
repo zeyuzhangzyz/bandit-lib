@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bandit-lib"
+version = "0.3.0"
+description = "A baseline library for comparing contextual bandit algorithms, environments, and feedback settings"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Zeyu Zhang" }]
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.26,<3.0",
+    "networkx>=2.6,<4.0",
+    "matplotlib>=3.4,<4.0",
+    "pyyaml>=5.4,<7.0",
+]
+
+[project.optional-dependencies]
+dashboard = ["flask>=3.0,<4.0"]
+neural = ["torch>=1.9,<3.0"]
+statistics = ["scipy>=1.10,<2.0"]
+data = [
+    "pandas>=2.0,<3.0",
+    "scikit-learn>=1.6,<2.0",
+]
+benchmark = ["bandit-docker-eval>=0.2.0"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4,<1.0",
+    "flask>=3.0,<4.0",
+    "scipy>=1.10,<2.0",
+    "pandas>=2.0,<3.0",
+    "scikit-learn>=1.6,<2.0",
+]
+
+[project.scripts]
+bandit-lib = "bandit_lib.cli:main"
+
+# src layout: bandit_lib package lives under src/
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.data-files]
+"share/bandit-lib/web" = [
+    "docs/web/*.html",
+    "docs/web/*.css",
+    "docs/web/*.js",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.uv]
+package = true
+
+[tool.uv.workspace]
+members = ["packages/bandit-docker-eval"]
+
+[tool.uv.sources]
+bandit-docker-eval = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+extend-exclude = [".agents", ".claude", "papers", "results", "outputs", "docker_eval", "docker-eval-repo"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]
+"scripts/**" = ["E402", "F401", "F541", "F841"]
+"src/bandit_lib/evaluation/web_dashboard.py" = ["E402"]

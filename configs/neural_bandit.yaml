@@ -1,0 +1,339 @@
+# ==================================================================
+# Standard neural bandit experiment configurations.
+#
+# Hyperparameters extracted from official implementations:
+#   - CNN-UCB (Ban et al., NeurIPS 2021)
+#   - EE-Net  (Ban & He, ICLR 2022)
+#
+# Training schedule:
+#   train_thresh > 0 → adaptive: every 10 for t < thresh, every 100 after
+#   train_thresh = 0 → fixed: every train_every steps
+# ==================================================================
+
+# ------------------------------------------------------------------
+# General experiment settings
+# ------------------------------------------------------------------
+experiment:
+  n_steps: 10000         # T = 10,000 (standard across all papers)
+  n_runs: 5              # average over 5 seeds (EE-Net baselines use 5)
+  seeds: [0, 1, 2, 3, 4]
+  trackers: [regret, reward, time]
+  log_every: 50          # print progress every 50 rounds
+
+# ------------------------------------------------------------------
+# Dataset specifications
+# ------------------------------------------------------------------
+datasets:
+  mnist:
+    env: bandit_dataset
+    env_params:
+      dataset: mnist
+    n_arms: 10
+    dim: 7840
+    format: 1d
+
+  mnist_2d:
+    env: bandit_dataset
+    env_params:
+      dataset: mnist_2d
+    n_arms: 10
+    dim: 7840
+    format: 2d
+
+  cifar10:
+    env: bandit_dataset
+    env_params:
+      dataset: cifar10
+    n_arms: 3
+    dim: 9216
+    format: 1d
+
+  cifar10_3d:
+    env: bandit_dataset
+    env_params:
+      dataset: cifar10_3d
+    n_arms: 3
+    dim: 9216
+    format: 3d
+
+  notmnist:
+    env: bandit_dataset
+    env_params:
+      dataset: notmnist
+    n_arms: 10
+    dim: 7840
+    format: 1d
+
+  notmnist_2d:
+    env: bandit_dataset
+    env_params:
+      dataset: notmnist_2d
+    n_arms: 10
+    dim: 7840
+    format: 2d
+
+  yelp:
+    env: bandit_dataset
+    env_params:
+      dataset: yelp
+    n_arms: 10
+    dim: 20
+    format: 1d
+
+  movielens:
+    env: bandit_dataset
+    env_params:
+      dataset: movielens
+    n_arms: 10
+    dim: 20
+    format: 1d
+
+# ==================================================================
+# Per-algorithm hyperparameters (from official code)
+#
+# General rule:
+#   - train_thresh: 2000 (Neural*), 1000 (CNN*, EE-Net)
+#   - hidden: 100 (all fully-connected), auto (CNN)
+# ==================================================================
+
+algorithms:
+
+  # ----------------------------------------------------------------
+  # NeuralUCB  (Zhou et al., ICML 2020 / Ban NeurIPS 2021)
+  # ----------------------------------------------------------------
+  neural_ucb:
+    default:
+      hidden: 100
+      lam: 0.1
+      nu: 0.01
+      lr: 0.01
+      train_thresh: 2000
+    per_dataset:
+      mnist:    { hidden: 100, lam: 0.1, nu: 0.01, lr: 0.01 }
+      cifar10:  { hidden: 100, lam: 0.1, nu: 0.01, lr: 0.01 }
+      notmnist: { hidden: 100, lam: 0.1, nu: 0.01, lr: 0.01 }
+      yelp:     { hidden: 100, lam: 0.1, nu: 0.01, lr: 0.01 }
+      movielens: { hidden: 100, lam: 0.1, nu: 0.01, lr: 0.01 }
+
+  # ----------------------------------------------------------------
+  # NeuralTS  (Zhang et al., ICLR 2021)
+  # ----------------------------------------------------------------
+  neural_ts:
+    default:
+      hidden: 100
+      reg: 1.0
+      nu: 0.1
+      lr: 0.0001
+      train_thresh: 2000
+    per_dataset:
+      mnist:    { hidden: 100, reg: 1.0, nu: 0.1, lr: 0.0001 }
+      cifar10:  { hidden: 100, reg: 1.0, nu: 0.1, lr: 0.0001 }
+      notmnist: { hidden: 100, reg: 1.0, nu: 0.1, lr: 0.0001 }
+      yelp:     { hidden: 100, reg: 1.0, nu: 0.1, lr: 0.0001 }
+      movielens: { hidden: 100, reg: 1.0, nu: 0.1, lr: 0.0001 }
+
+  # ----------------------------------------------------------------
+  # Neural-Epsilon
+  # ----------------------------------------------------------------
+  neural_epsilon:
+    default:
+      hidden: 100
+      p: 0.1
+      lr: 0.001
+      max_train_iters: 10000
+      train_thresh: 2000
+    per_dataset:
+      mnist:    { hidden: 100, p: 0.1, lr: 0.001 }
+      cifar10:  { hidden: 100, p: 0.1, lr: 0.001 }
+      notmnist: { hidden: 100, p: 0.1, lr: 0.001 }
+      yelp:     { hidden: 100, p: 0.1, lr: 0.001 }
+      movielens: { hidden: 100, p: 0.1, lr: 0.001 }
+
+  # ----------------------------------------------------------------
+  # EE-Net  (Ban & He, ICLR 2022)
+  # ----------------------------------------------------------------
+  eenet:
+    default:
+      hidden: 100
+      pool_step_size: 50
+      lr_exploit: 0.01
+      lr_explore: 0.001
+      lr_decision: 0.001
+      neural_decision_maker: false
+      train_thresh: 1000
+    per_dataset:
+      mnist:     { hidden: 100 }
+      yelp:      { hidden: 100 }
+      movielens: { hidden: 100 }
+
+  # ----------------------------------------------------------------
+  # CNN-UCB  (Ban et al., NeurIPS 2021)
+  # ----------------------------------------------------------------
+  cnn_ucb:
+    default:
+      train_thresh: 1000
+    per_dataset:
+      # 2D datasets (use CNN_2d backbone)
+      mnist_2d:
+        hidden: 31360
+        in_channel: 1
+        if_2d: true
+        lam: 0.00001
+        nu: 0.01
+        lr: 0.001
+        max_train_iters: 5000
+      cifar10_3d:
+        hidden: 12288
+        in_channel: 3
+        if_2d: true
+        lam: 0.0001
+        nu: 0.01
+        lr: 0.001
+        max_train_iters: 10000
+      notmnist_2d:
+        hidden: 31360
+        in_channel: 1
+        if_2d: true
+        lam: 0.00001
+        nu: 0.01
+        lr: 0.001
+        max_train_iters: 5000
+      # 1D datasets (use CNN_1d backbone)
+      yelp:
+        hidden: 1152
+        in_channel: 1
+        if_2d: false
+        kernel_s: 2
+        lam: 0.001
+        nu: 1.0
+        lr: 0.01
+        max_train_iters: 3000
+
+  # ----------------------------------------------------------------
+  # CNN-TS  (Ban et al., NeurIPS 2021)
+  # ----------------------------------------------------------------
+  cnn_ts:
+    default:
+      train_thresh: 1000
+    per_dataset:
+      mnist_2d:
+        hidden: 31360
+        in_channel: 1
+        if_2d: true
+        reg: 1.0
+        nu: 0.01
+        lr: 0.001
+        max_train_iters: 5000
+      cifar10_3d:
+        hidden: 12288
+        in_channel: 3
+        if_2d: true
+        reg: 1.0
+        nu: 0.01
+        lr: 0.001
+        max_train_iters: 5000
+      notmnist_2d:
+        hidden: 31360
+        in_channel: 1
+        if_2d: true
+        reg: 1.0
+        nu: 0.01
+        lr: 0.001
+        max_train_iters: 5000
+      yelp:
+        hidden: 360
+        in_channel: 1
+        if_2d: false
+        kernel_s: 2
+        reg: 1.0
+        nu: 0.1
+        lr: 0.01
+        max_train_iters: 1000
+
+  # ----------------------------------------------------------------
+  # CNN-Epsilon  (Ban et al., NeurIPS 2021)
+  # ----------------------------------------------------------------
+  cnn_epsilon:
+    default:
+      p: 0.1
+      train_thresh: 1000
+    per_dataset:
+      mnist_2d:
+        hidden: 31360
+        in_channel: 1
+        if_2d: true
+        lr: 0.01
+        max_train_iters: 2000
+      cifar10_3d:
+        hidden: 12288
+        in_channel: 3
+        if_2d: true
+        lr: 0.01
+        max_train_iters: 2000
+      notmnist_2d:
+        hidden: 31360
+        in_channel: 1
+        if_2d: true
+        lr: 0.01
+        max_train_iters: 2000
+      yelp:
+        hidden: 360
+        in_channel: 1
+        if_2d: false
+        kernel_s: 2
+        lr: 0.01
+        max_train_iters: 1000
+
+  # ----------------------------------------------------------------
+  # LinUCB (baseline)
+  # ----------------------------------------------------------------
+  linucb:
+    default:
+      alpha: 0.1
+    per_dataset:
+      mnist:    { alpha: 0.1 }
+      cifar10:  { alpha: 0.1 }
+      yelp:    { alpha: 0.1 }
+
+# ==================================================================
+# Pre-built experiment groups
+# ==================================================================
+
+experiment_groups:
+  # All 1D algorithms on MNIST
+  mnist_1d_all:
+    dataset: mnist
+    agents: [neural_ucb, neural_ts, neural_epsilon, eenet, linucb]
+
+  # All CNN algorithms on MNIST (2D)
+  mnist_2d_all:
+    dataset: mnist_2d
+    agents: [cnn_ucb, cnn_ts, cnn_epsilon]
+
+  # All algorithms on Yelp
+  yelp_all:
+    dataset: yelp
+    agents: [neural_ucb, neural_ts, neural_epsilon, eenet, cnn_ucb, cnn_ts, cnn_epsilon, linucb]
+
+  # All algorithms on MovieLens
+  movielens_all:
+    dataset: movielens
+    agents: [neural_ucb, neural_ts, neural_epsilon, eenet, linucb]
+
+  # Full CIFAR-10 evaluation
+  cifar10_all:
+    dataset: cifar10
+    agents: [neural_ucb, neural_ts, neural_epsilon, eenet, linucb]
+
+  cifar10_3d_cnn:
+    dataset: cifar10_3d
+    agents: [cnn_ucb, cnn_ts, cnn_epsilon]
+
+  # Full NotMNIST evaluation
+  notmnist_all:
+    dataset: notmnist
+    agents: [neural_ucb, neural_ts, neural_epsilon, eenet, linucb]
+
+  notmnist_2d_cnn:
+    dataset: notmnist_2d
+    agents: [cnn_ucb, cnn_ts, cnn_epsilon]

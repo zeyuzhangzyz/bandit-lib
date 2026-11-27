@@ -1,0 +1,173 @@
+# ============================================================================
+# Docker Benchmark Configuration v1 (frozen)
+# ============================================================================
+# Standardized evaluation settings grounded in MAB & RecSys literature.
+#
+# Metric families:
+#   Bandit-native:  reward, regret, efficiency
+#   RecSys-native:  ranking (HitRate, CTR, NDCG@1), diversity (ILD, entropy),
+#                   fairness (user Gini, item exposure Gini)
+#   Temporal:       cold_start (convergence, learning rate)
+#
+# References:
+#   - Evaluation protocol: LOCB (Ban & He, WWW 2021), CLUB (Gentile, ICML 2014)
+#   - RecSys metrics:      RecBole (CIKM 2021), Elliot (SIGIR 2021)
+#   - Fairness:            Patil et al. (AAAI 2020), Wang et al. (ICML 2021)
+#   - Dataset protocol:    DaisyRec 2.0 (TPAMI 2022), BARS benchmark
+#
+# Usage:
+#   bandit-lib docker-eval-v1 --config configs/docker_benchmark_v1.yaml --group full --local
+
+# --- Global settings ---
+evaluation:
+  n_steps: 5000             # Standard: 5K-50K in clustering papers
+  n_runs: 5                 # Standard: 5-10 seeds (LOCB: 5, NeuralUCB: 10)
+  n_arms: 25                # Per-round candidate pool (LOCB/CLUB standard)
+  timeout: 3600
+  omp_num_threads: 1        # Single-threaded for fair timing
+
+# --- Datasets ---
+# --- Datasets ---
+# Two feature construction modes:
+#
+# Mode A (legacy): Load pre-processed LOCB .npy files directly.
+#   Fast, but SVD was done on full data (potential information leakage).
+#   Reference: LOCB (Ban & He, WWW 2021), EE-Net (Ban, ICLR 2022)
+#
+# Mode B (recommended): Use DataPipeline with decompose_train_test.
+#   Train/test split → SVD only on training interactions → no leakage.
+#   Pipeline: load_movielens_csv → binarize(4.0) → subsample_users(50)
+#             → decompose_train_test(svd, d=10, train_ratio=0.8, add_bias=True)
+#
+# Available feature construction methods (in data/transforms.py):
+#   - decompose_train_test(method="svd")   — standard, LOCB-style
+#   - decompose_train_test(method="als")   — ALS, better for sparse data
+#   - content_hybrid(svd_dim=10)           — SVD + genre one-hot (LinUCB hybrid)
+datasets:
+  movielens:
+    loader: movielens_npy
+    data_dir: /data
+    description: "MovieLens 2000u x 10000i (LOCB pre-processed, SVD d≈10)"
+    n_users: 2000
+    n_items: 10000
+    # Feature construction: SVD on binary interaction matrix R (+1/-1)
+    # User features = U[:,:9] * S[:9], L2-normed, + bias → d=10
+    # Item features = V[:,:9] * S[:9], L2-normed, + bias → d=10
+    # User & item features share the SAME latent space
+
+  yelp:
+    loader: yelp_npy
+    data_dir: /data
+    description: "Yelp 2000u x 10000i (LOCB pre-processed, SVD d≈10)"
+    n_users: 2000
+    n_items: 10000
+
+  synthetic:
+    loader: synthetic
+    description: "Clustered linear bandit (5 clusters, d=20)"
+    params:
+      n_users: 50
+      n_items: 200
+      dim: 20
+      n_clusters: 5
+
+# --- Agents ---
+agents:
+  # Classical (Auer 2002, Li et al. 2010, Agrawal & Goyal 2013)
+  linucb:   { category: classical, params: { alpha: 1.0 } }
+  ucb1:     { category: classical, params: {} }
+  egreedy:  { category: classical, params: { epsilon: 0.1 } }
+  thompson: { category: classical, params: {} }
+
+  # Clustering (CLUB 2014, SCLUB 2019, COFIBA 2016, LOCB 2021)
+  club:     { category: clustering, params: {} }
+  sclub:    { category: clustering, params: {} }
+  cofiba:   { category: clustering, params: {} }
+  locb:     { category: clustering, params: {} }
+  unicorn:  { category: clustering, params: {} }
+
+# --- Evaluation perspectives ---
+# Each answers a different research question (with literature source).
+perspectives:
+  reward:
+    description: "Cumulative reward / average reward"
+    source: "Auer et al. 2002; Li et al. WWW 2010"
+    metrics: [cumulative_reward, avg_reward]
+    higher_is_better: true
+
+  regret:
+    description: "Cumulative pseudo-regret, normalized regret ratio"
+    source: "Auer 2002; CLUB (Gentile ICML 2014) for NRR"
+    metrics: [cumulative_regret, avg_regret, normalized_regret_ratio]
+    higher_is_better: false
+
+  efficiency:
+    description: "Wall-clock time, per-step latency"
+    source: "Abbasi-Yadkori NeurIPS 2011; practical deployment"
+    metrics: [total_seconds]
+    higher_is_better: false
+
+  ranking:
+    description: "RecSys accuracy: HitRate@1, CTR, NDCG@1, % optimal"
+    source: "RecBole (CIKM 2021); Elliot (SIGIR 2021); LinUCB (Li WWW 2010)"
+    metrics: [hit_rate, ctr, ndcg_at_1, pct_optimal]
+    higher_is_better: true
+
+  fairness:
+    description: "User reward Gini, item exposure Gini, bottom-10%"
+    source: "Patil AAAI 2020; Wang ICML 2021; Jurity; Elliot"
+    metrics: [reward_gini, exposure_gini, reward_cv, bottom_10_pct_reward]
+    higher_is_better: false
+
+  diversity:
+    description: "Arm coverage, Shannon entropy, Gini-Simpson, ILD"
+    source: "Elliot (SIGIR 2021); Ziegler WWW 2005; RecBole"
+    metrics: [arm_coverage, normalized_entropy, gini_simpson, ild]
+    higher_is_better: true
+
+  cold_start:
+    description: "Cold-phase reward/regret, convergence step, learning rate"
+    source: "Ma et al. 2025; Slivkins textbook 2019"
+    metrics: [cold_start_reward, cold_start_regret, convergence_step, learning_rate]
+
+# --- Benchmark groups ---
+benchmark_groups:
+  quick:
+    description: "Quick smoke test (synthetic only)"
+    datasets: [synthetic]
+    agents: [linucb, ucb1, egreedy]
+    n_steps: 1000
+    n_runs: 2
+    perspectives: [reward, regret, efficiency, ranking]
+
+  classical_vs_clustering:
+    description: "Classical vs clustering on real data (standard comparison)"
+    datasets: [movielens, yelp]
+    agents: [linucb, ucb1, egreedy, thompson, club, sclub, cofiba, locb, unicorn]
+    n_steps: 5000
+    n_runs: 5
+    perspectives: [reward, regret, efficiency, ranking, fairness, diversity]
+
+  full:
+    description: "All agents, all datasets, all 7 perspectives"
+    datasets: [movielens, yelp, synthetic]
+    agents: [linucb, ucb1, egreedy, thompson, club, sclub, cofiba, locb, unicorn]
+    n_steps: 5000
+    n_runs: 5
+    perspectives: [reward, regret, efficiency, ranking, fairness, diversity, cold_start]
+
+  fairness_focus:
+    description: "Fairness & diversity deep-dive on real data"
+    datasets: [movielens, yelp]
+    agents: [linucb, club, sclub, unicorn]
+    n_steps: 5000
+    n_runs: 5
+    perspectives: [reward, fairness, diversity]
+
+  cold_start_analysis:
+    description: "Cold-start and learning speed comparison"
+    datasets: [movielens, yelp, synthetic]
+    agents: [linucb, ucb1, egreedy, thompson, club, sclub]
+    n_steps: 3000
+    n_runs: 5
+    perspectives: [reward, regret, cold_start, ranking]

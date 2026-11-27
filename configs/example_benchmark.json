@@ -1,0 +1,43 @@
+{
+  "_comment": "bandit-lib benchmark config. Run: bandit-lib benchmark --config configs/example_benchmark.json",
+
+  "name": "clustering_comparison_v1",
+
+  "datasets": {
+    "movielens": {
+      "n_users": 1000,
+      "n_items": 1000,
+      "reward_mode": "linear"
+    },
+    "yelp": {
+      "n_users": 1000,
+      "n_items": 1000,
+      "reward_mode": "lookup"
+    }
+  },
+
+  "agents": {
+    "linucb": {"alpha": 1.0},
+    "ucb1": {},
+    "club": {},
+    "sclub": {},
+    "unicorn": {}
+  },
+
+  "eval": {
+    "n_steps": 5000,
+    "n_runs": 5,
+    "n_arms": 10,
+    "dim": 10,
+    "perspectives": ["reward", "regret", "ranking", "fairness", "diversity"]
+  },
+
+  "output": {
+    "dir": "results",
+    "filename": "clustering_comparison_v1.json"
+  },
+
+  "docker": {
+    "enabled": true
+  }
+}

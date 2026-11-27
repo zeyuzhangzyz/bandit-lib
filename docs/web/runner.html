@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Experiment Runner — Bandit Lab</title>
+<link rel="stylesheet" href="./tokens.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+/* ── Runner — vLLM-inspired layout (uses tokens.css) ─────────── */
+.runner-shell {
+  display: flex;
+  height: calc(100vh - 48px);
+  overflow: hidden;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────── */
+.r-sidebar {
+  width: 272px;
+  min-width: 272px;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 16px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.r-section-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.r-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.r-row label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.r-row input,
+.r-row select {
+  width: 116px;
+  padding: 5px 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font-code);
+  outline: none;
+  transition: border-color var(--transition);
+}
+.r-row input:focus,
+.r-row select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+/* ── Data info badge ─────────────────────────────────────────────── */
+#dataInfoBox {
+  background: var(--bg-surface-raised);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  display: none;
+}
+
+/* ── Algo groups ─────────────────────────────────────────────────── */
+.ag {
+  background: var(--bg-surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 6px;
+  transition: border-color var(--transition);
+}
+.ag:hover { border-color: var(--border-strong); }
+.ag-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 8px 10px;
+  user-select: none;
+  color: var(--text);
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition: background var(--transition);
+}
+.ag-head:hover { background: var(--bg-surface-hover); }
+.ag-head.open { border-bottom-color: var(--border); }
+.ag-arrow { font-size: 9px; color: var(--text-muted); transition: transform var(--transition); }
+.ag-head.open .ag-arrow { transform: rotate(90deg); }
+.ag-body { display: none; padding: 4px 0 6px; }
+.ag-body.open { display: block; }
+
+.ag-item { padding: 1px 10px 1px 12px; }
+.ag-item-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.ag-item-h input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+.ag-item-h label {
+  font-size: 12.5px;
+  cursor: pointer;
+  font-family: var(--font-code);
+  color: var(--text);
+  flex: 1;
+}
+
+.ag-params { display: none; padding: 2px 0 4px 24px; }
+.ag-params.open { display: block; }
+.ag-pr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.ag-pr label {
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 80px;
+  font-family: var(--font-code);
+}
+.ag-pr input {
+  width: 72px;
+  padding: 3px 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 11px;
+  font-family: var(--font-code);
+  outline: none;
+  transition: border-color var(--transition);
+}
+.ag-pr input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle); }
+
+/* ── Content area ────────────────────────────────────────────────── */
+.r-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--bg);
+  min-width: 0;
+}
+
+/* ── Top bar ─────────────────────────────────────────────────────── */
+.r-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.r-tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--border);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.r-tab {
+  padding: 5px 14px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  transition: color var(--transition), background var(--transition);
+  white-space: nowrap;
+}
+.r-tab:hover { color: var(--text-secondary); }
+.r-tab.active { background: var(--accent); color: #fff; }
+
+.r-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.r-status {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.r-status.running { color: var(--success); }
+.r-status.error   { color: var(--danger); }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+.btn-go, .btn-halt, .btn-clr {
+  padding: 7px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background var(--transition), box-shadow var(--transition), opacity var(--transition);
+}
+.btn-go   { background: var(--accent); color: #fff; }
+.btn-go:hover:not(:disabled) { background: var(--accent-hover); box-shadow: var(--shadow-sm); }
+.btn-halt { background: var(--danger); color: #fff; }
+.btn-halt:hover:not(:disabled) { opacity: 0.9; }
+.btn-clr  { background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border); }
+.btn-clr:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); background: var(--bg-surface-hover); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── Chart panel ─────────────────────────────────────────────────── */
+.r-chart {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  flex: 1;
+  min-height: 300px;
+  position: relative;
+  box-shadow: var(--shadow);
+  transition: border-color var(--transition);
+}
+.r-chart:hover { border-color: var(--border-strong); }
+.r-chart canvas { width: 100% !important; height: 100% !important; }
+
+/* ── Progress ────────────────────────────────────────────────────── */
+.r-progress {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  flex-shrink: 0;
+  display: none;
+}
+.r-prog-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.r-bar-outer {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.r-bar-inner {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--success));
+  width: 0%;
+  transition: width .3s ease;
+  border-radius: 2px;
+}
+
+/* ── Summary table ───────────────────────────────────────────────── */
+.r-summary {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  flex-shrink: 0;
+  display: none;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+.r-summary.show { display: block; }
+.r-summary table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.r-summary th {
+  text-align: left;
+  padding: 7px 12px;
+  border-bottom: 2px solid var(--border-strong);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+.r-summary td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-code);
+}
+.r-summary tr:last-child td { border-bottom: none; }
+.r-summary tr:hover td { background: var(--bg-surface-hover); }
+
+/* ── History sidebar ──────────────────────────────────────────── */
+.r-history {
+  width: 252px;
+  min-width: 252px;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 16px 10px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.r-run-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: calc(50vh - 60px);
+  overflow-y: auto;
+}
+
+.r-run-card {
+  background: var(--bg-surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+  cursor: pointer;
+  position: relative;
+  transition: border-color var(--transition), background var(--transition),
+              box-shadow var(--transition), transform var(--transition);
+}
+.r-run-card:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-surface-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.r-run-card.overlayed {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-subtle);
+}
+
+.r-run-title {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-code);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r-run-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.r-run-agents {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.r-run-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+.r-run-btn {
+  font-size: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.r-run-btn:hover { background: var(--bg-surface-hover); color: var(--text); border-color: var(--border-strong); }
+.r-run-btn.danger:hover { background: rgba(248,113,113,.08); color: var(--danger); border-color: var(--danger); }
+
+.r-run-star {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  transition: color var(--transition-fast);
+}
+.r-run-star.starred { color: var(--highlight); }
+
+.r-run-config {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.r-config-dump {
+  font-size: 11px;
+  font-family: var(--font-code);
+  background: var(--bg-surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  overflow: auto;
+  max-height: 35vh;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--text-secondary);
+  margin: 0;
+}
+</style>
+</head>
+
+<body>
+<!-- ── Topbar (glassmorphism) ────────────────────────────────── -->
+<header class="glass-header">
+  <a href="dashboard.html" class="logo">
+    <span class="logo-icon">BL</span>
+    Bandit Lab
+  </a>
+  <div class="nav-links">
+    <a href="dashboard.html" class="nav-link">Explorer</a>
+    <a href="runner.html" class="nav-link active">Runner</a>
+    <a href="benchmark.html" class="nav-link">Reports</a>
+    <a href="index.html" class="nav-link">Docs</a>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme" onclick="toggleTheme()">&#9790;</button>
+  </div>
+</header>
+
+<!-- ── Main shell ──────────────────────────────────────────────── -->
+<div class="runner-shell">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────── -->
+  <aside class="r-sidebar">
+
+    <!-- Environment -->
+    <div>
+      <div class="r-section-title">Environment</div>
+      <div class="r-row">
+        <label>Type</label>
+        <select id="envSelect" onchange="onEnvChange()">
+          <option value="synthetic">Synthetic Linear</option>
+          <option value="mab">Stochastic MAB</option>
+          <option value="clustering">Clustering</option>
+          <option value="heterogeneous">Heterogeneous</option>
+          <option value="yelp">Yelp (Real)</option>
+          <option value="movielens">MovieLens (Real)</option>
+          <option value="lastfm">Last.fm HetRec (Real)</option>
+          <option value="amazon_reviews_2023">Amazon Reviews 2023 (Real)</option>
+          <option value="kuairec">KuaiRec (Real)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Real-data decomposition (shown only for real datasets) -->
+    <div id="realDataSection" style="display:none">
+      <div class="r-section-title">Data &amp; features</div>
+      <div class="r-row">
+        <label>data_dir</label>
+        <input type="text" id="pDataDir" placeholder="data/raw">
+      </div>
+      <div class="r-row" id="rowDecompMethod">
+        <label>Method</label>
+        <select id="pDecompMethod">
+          <option value="svd">SVD</option>
+          <option value="pca">PCA</option>
+          <option value="nmf">NMF</option>
+          <option value="random_projection">Random Proj</option>
+        </select>
+      </div>
+      <div class="r-row">
+        <label>target_dim</label>
+        <input type="number" id="pTargetDim" value="20" min="2" max="200">
+      </div>
+      <div class="r-row" id="rowInteractionFeedback" style="display:none">
+        <label>feedback</label>
+        <select id="pFeedback">
+          <option value="continuous">Continuous [0, 1]</option>
+          <option value="binary">Binary</option>
+        </select>
+      </div>
+      <div class="r-row" id="rowInteractionKCore" style="display:none">
+        <label>k_core</label>
+        <input type="number" id="pKCore" value="5" min="1" max="50">
+      </div>
+      <div class="r-row" id="rowAmazonCategory" style="display:none">
+        <label>category</label>
+        <input type="text" id="pAmazonCategory" value="All_Beauty">
+      </div>
+      <div class="r-row" id="rowKuaiRecMatrix" style="display:none">
+        <label>matrix</label>
+        <select id="pKuaiRecMatrix">
+          <option value="small">Small (99.6% dense)</option>
+          <option value="big">Big (16.3% dense)</option>
+        </select>
+      </div>
+      <div id="dataInfoBox"></div>
+    </div>
+
+    <!-- Global parameters -->
+    <div>
+      <div class="r-section-title">Parameters</div>
+      <div class="r-row"><label>n_arms</label><input type="number" id="pNArms" value="10" min="2"></div>
+      <div class="r-row" id="rowDim"><label>dim</label><input type="number" id="pDim" value="20" min="1"></div>
+      <div class="r-row" id="rowNUsers" style="display:none"><label>n_users</label><input type="number" id="pNUsers" value="50" min="1"></div>
+      <div class="r-row"><label>n_steps</label><input type="number" id="pNSteps" value="5000" min="100" step="100"></div>
+      <div class="r-row"><label>seed</label><input type="number" id="pSeed" value="42"></div>
+      <div class="r-row"><label>checkpoint</label><input type="number" id="pCheckpoint" value="100" min="10" step="10"></div>
+    </div>
+
+    <!-- Algorithm selector -->
+    <div>
+      <div class="r-section-title">Algorithms</div>
+      <div id="algoContainer"></div>
+    </div>
+
+  </aside>
+
+  <!-- ── Content ────────────────────────────────────────────────── -->
+  <main class="r-content">
+
+    <!-- Top bar: metric tabs + actions -->
+    <div class="r-topbar">
+      <div class="r-tabs">
+        <button class="r-tab active" data-metric="cumulative_regret" onclick="switchMetric(this)">Cum. Regret</button>
+        <button class="r-tab" data-metric="cumulative_reward" onclick="switchMetric(this)">Cum. Reward</button>
+        <button class="r-tab" data-metric="avg_regret" onclick="switchMetric(this)">Avg Regret</button>
+        <button class="r-tab" data-metric="avg_reward" onclick="switchMetric(this)">Avg Reward</button>
+      </div>
+      <div class="r-actions">
+        <span id="runnerStatus" class="r-status">Ready</span>
+        <button class="btn-go"   id="btnStart" onclick="startRun()">Run</button>
+        <button class="btn-halt" id="btnStop"  onclick="stopRun()" disabled>Stop</button>
+        <button class="btn-clr"               onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="r-chart"><canvas id="mainChart"></canvas></div>
+
+    <!-- Progress -->
+    <div class="r-progress" id="progressWrap">
+      <div class="r-prog-row">
+        <span id="progressLabel">—</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="r-bar-outer"><div class="r-bar-inner" id="progressBar"></div></div>
+    </div>
+
+    <!-- Summary -->
+    <div class="r-summary" id="summaryWrap">
+      <div class="r-section-title" style="margin-bottom:10px">Final Summary</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Algorithm</th>
+            <th>Total Regret</th>
+            <th>Total Reward</th>
+            <th>Avg Regret / step</th>
+            <th>Avg Reward / step</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+
+  </main>
+
+  <!-- ── History sidebar (right) ────────────────────────────────── -->
+  <aside class="r-history" id="historyPanel">
+    <div class="r-section-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Run History</span>
+      <button class="btn-clr" style="font-size:10px;padding:2px 8px" onclick="refreshRunList()">&#x21bb;</button>
+    </div>
+    <div id="runList" class="r-run-list"></div>
+
+    <!-- Selected run config viewer -->
+    <div id="runConfigPanel" class="r-run-config" style="display:none">
+      <div class="r-section-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Config</span>
+        <button class="btn-clr" style="font-size:10px;padding:2px 8px" onclick="closeRunConfig()">&#x2715;</button>
+      </div>
+      <pre id="runConfigDump" class="r-config-dump"></pre>
+    </div>
+  </aside>
+</div>
+
+<script>
+'use strict';
+
+// ── Theme toggle ─────────────────────────────────────────────────
+function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.dataset.theme || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.dataset.theme = next;
+  localStorage.setItem('bandit_theme', next);
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = next === 'dark' ? '\u263E' : '\u2600';
+  // Update Chart.js colors
+  if (typeof chart !== 'undefined') {
+    const gridColor = next === 'dark' ? 'rgba(148,163,184,.12)' : '#e2e8f0';
+    const tickColor = next === 'dark' ? '#64748b' : '#94a3b8';
+    chart.options.scales.x.grid.color = gridColor;
+    chart.options.scales.y.grid.color = gridColor;
+    chart.options.scales.x.ticks.color = tickColor;
+    chart.options.scales.y.ticks.color = tickColor;
+    chart.options.scales.x.title.color = tickColor;
+    chart.options.scales.y.title.color = tickColor;
+    chart.options.plugins.legend.labels.color = next === 'dark' ? '#94a3b8' : '#475569';
+    chart.update('none');
+  }
+}
+// Restore saved theme
+(function() {
+  const saved = localStorage.getItem('bandit_theme');
+  if (saved) {
+    document.documentElement.dataset.theme = saved;
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.textContent = saved === 'dark' ? '\u263E' : '\u2600';
+  }
+})();
+
+// ── Constants ─────────────────────────────────────────────────────
+const PALETTE = [
+  '#60a5fa','#34d399','#fb923c','#a78bfa','#f472b6',
+  '#38bdf8','#fbbf24','#4ade80','#f87171','#c084fc',
+  '#22d3ee','#e879f9','#facc15','#2dd4bf','#fb7185',
+  '#818cf8','#94a3b8',
+];
+const METRIC_LABELS = {
+  cumulative_regret: 'Cumulative Regret',
+  cumulative_reward: 'Cumulative Reward',
+  avg_regret:        'Average Regret / step',
+  avg_reward:        'Average Reward / step',
+};
+
+// ── State ─────────────────────────────────────────────────────────
+let META = { agents: {}, envs: {} };
+let currentMetric = 'cumulative_regret';
+let runId = null;
+let evtSource = null;
+let agentData = {};    // agent → { steps[], cumulative_regret[], … }
+let agentSummary = {}; // agent → { total_regret, total_reward }
+let colorMap = {};
+let colorCursor = 0;
+
+function agentColor(name) {
+  if (!colorMap[name]) colorMap[name] = PALETTE[colorCursor++ % PALETTE.length];
+  return colorMap[name];
+}
+
+// ── Chart ─────────────────────────────────────────────────────────
+const chart = new Chart(
+  document.getElementById('mainChart').getContext('2d'),
+  {
+    type: 'line',
+    data: { datasets: [] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'nearest', axis: 'x', intersect: false },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#94a3b8',
+            font: { size: 12, family: 'var(--font-code)' },
+            boxWidth: 16,
+          },
+        },
+        tooltip: {
+          backgroundColor: 'rgba(15,23,42,.95)',
+          titleColor: '#f1f5f9',
+          bodyColor: '#94a3b8',
+          borderColor: 'rgba(148,163,184,.2)',
+          borderWidth: 1,
+          cornerRadius: 8,
+          padding: 10,
+        },
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          title: { display: true, text: 'Step (T)', color: '#64748b', font: { size: 12 } },
+          grid:  { color: 'rgba(148,163,184,.12)' },
+          ticks: { color: '#64748b' },
+        },
+        y: {
+          title: { display: true, text: METRIC_LABELS.cumulative_regret, color: '#64748b', font: { size: 12 } },
+          grid:  { color: 'rgba(148,163,184,.12)' },
+          ticks: { color: '#64748b' },
+        },
+      },
+    },
+  }
+);
+
+function rebuildChart() {
+  // Current run datasets
+  const datasets = Object.entries(agentData).map(([name, d]) => ({
+    label: name,
+    data: d.steps.map((s, i) => ({ x: s, y: d[currentMetric][i] ?? null })),
+    borderColor: agentColor(name),
+    backgroundColor: agentColor(name) + '22',
+    fill: false,
+    pointRadius: 0,
+    borderWidth: 2,
+    tension: 0.15,
+  }));
+
+  // Overlayed past runs (dashed lines)
+  for (const [rid, overlay] of Object.entries(_overlayedRuns)) {
+    const curves = overlay.curves || {};
+    const tag = overlay.env + '@' + rid.slice(0, 6);
+    for (const [agent, d] of Object.entries(curves)) {
+      const yData = d[currentMetric];
+      if (!yData || !d.steps) continue;
+      datasets.push({
+        label: agent + ' (' + tag + ')',
+        data: d.steps.map((s, i) => ({ x: s, y: yData[i] ?? null })),
+        borderColor: agentColor(agent) + 'aa',
+        backgroundColor: 'transparent',
+        fill: false,
+        pointRadius: 0,
+        borderWidth: 1.5,
+        borderDash: [6, 3],
+        tension: 0.15,
+      });
+    }
+  }
+
+  chart.data.datasets = datasets;
+  chart.update('none');
+}
+
+// ── Meta + Algo UI ────────────────────────────────────────────────
+async function fetchMeta() {
+  const res = await fetch('/api/meta');
+  META = await res.json();
+  buildAlgoUI();
+  onEnvChange();
+}
+
+function buildAlgoUI() {
+  const DEFAULT_ON = new Set(['linucb', 'ucb1', 'egreedy', 'thompson', 'periodic_offline']);
+  const CAT_LABELS  = {
+    classical: 'Classical',
+    offline: 'Offline',
+    clustering: 'Clustering',
+    neural: 'Neural',
+  };
+
+  // Group agents by category
+  const groups = {};
+  for (const [name, info] of Object.entries(META.agents)) {
+    const cat = info.category || 'other';
+    (groups[cat] = groups[cat] || []).push({ name, params: info.params });
+  }
+
+  let html = '';
+  for (const [cat, agents] of Object.entries(groups)) {
+    const label = CAT_LABELS[cat] || cat;
+    html += `<div class="ag">
+      <div class="ag-head" onclick="toggleGroup(this)">
+        <span class="ag-arrow">&#9654;</span>${label}
+      </div>
+      <div class="ag-body${cat === 'classical' ? ' open' : ''}">`;
+
+    for (const { name, params } of agents) {
+      const checked = DEFAULT_ON.has(name);
+      const hasParams = Object.keys(params).length > 0;
+      html += `<div class="ag-item">
+        <div class="ag-item-h">
+          <input type="checkbox" id="chk_${name}" value="${name}" ${checked ? 'checked' : ''}
+                 onchange="toggleParams('${name}')">
+          <label for="chk_${name}">${name}</label>
+        </div>`;
+
+      if (hasParams) {
+        html += `<div class="ag-params${checked ? ' open' : ''}" id="params_${name}">`;
+        for (const [pk, pv] of Object.entries(params)) {
+          const step = (typeof pv === 'number' && !Number.isInteger(pv)) ? '0.001' : '1';
+          html += `<div class="ag-pr">
+            <label>${pk}</label>
+            <input type="number" id="ap_${name}_${pk}" value="${pv}" step="${step}">
+          </div>`;
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+  }
+
+  // Open Classical group by default
+  document.getElementById('algoContainer').innerHTML = html;
+  const classicalHead = document.querySelector('.ag-head');
+  if (classicalHead) classicalHead.classList.add('open');
+}
+
+function toggleGroup(head) {
+  const body = head.nextElementSibling;
+  const open = body.classList.toggle('open');
+  head.classList.toggle('open', open);
+}
+
+function toggleParams(name) {
+  const checked = document.getElementById('chk_' + name).checked;
+  document.getElementById('params_' + name)?.classList.toggle('open', checked);
+}
+
+// ── Environment visibility ─────────────────────────────────────────
+function onEnvChange() {
+  const env = document.getElementById('envSelect').value;
+  const nativeInteractionData = env === 'lastfm' || env === 'amazon_reviews_2023' || env === 'kuairec';
+  const isReal = env === 'yelp' || env === 'movielens' || nativeInteractionData;
+  const needsUsers = env === 'clustering' || env === 'heterogeneous';
+
+  document.getElementById('realDataSection').style.display = isReal ? 'block' : 'none';
+  document.getElementById('rowDim').style.display         = isReal ? 'none'  : 'flex';
+  document.getElementById('rowNUsers').style.display      = (!isReal && needsUsers) ? 'flex' : 'none';
+  document.getElementById('rowDecompMethod').style.display = nativeInteractionData ? 'none' : 'flex';
+  document.getElementById('rowInteractionFeedback').style.display = nativeInteractionData ? 'flex' : 'none';
+  document.getElementById('rowInteractionKCore').style.display = nativeInteractionData ? 'flex' : 'none';
+  document.getElementById('rowAmazonCategory').style.display = env === 'amazon_reviews_2023' ? 'flex' : 'none';
+  document.getElementById('rowKuaiRecMatrix').style.display = env === 'kuairec' ? 'flex' : 'none';
+  document.getElementById('dataInfoBox').style.display    = 'none';
+}
+
+// ── Metric switcher ───────────────────────────────────────────────
+function switchMetric(tab) {
+  document.querySelectorAll('.r-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  currentMetric = tab.dataset.metric;
+  chart.options.scales.y.title.text = METRIC_LABELS[currentMetric];
+  rebuildChart();
+}
+
+// ── Run ───────────────────────────────────────────────────────────
+async function startRun() {
+  const agents = [];
+  const agentParams = {};
+
+  document.querySelectorAll('#algoContainer input[type="checkbox"]:checked').forEach(cb => {
+    const name = cb.value;
+    agents.push(name);
+    const info = META.agents[name];
+    if (info?.params) {
+      const overrides = {};
+      for (const pk of Object.keys(info.params)) {
+        const inp = document.getElementById(`ap_${name}_${pk}`);
+        if (inp) {
+          const v = parseFloat(inp.value);
+          if (!isNaN(v)) overrides[pk] = v;
+        }
+      }
+      if (Object.keys(overrides).length) agentParams[name] = overrides;
+    }
+  });
+
+  if (!agents.length) { alert('Select at least one algorithm.'); return; }
+
+  const env   = document.getElementById('envSelect').value;
+  const nativeInteractionData = env === 'lastfm' || env === 'amazon_reviews_2023' || env === 'kuairec';
+  const isReal = env === 'yelp' || env === 'movielens' || nativeInteractionData;
+  const nSteps = parseInt(document.getElementById('pNSteps').value) || 5000;
+
+  const config = {
+    agents,
+    agent_params: agentParams,
+    env,
+    env_params: {},
+    n_arms:               parseInt(document.getElementById('pNArms').value)     || 10,
+    dim:                  parseInt(document.getElementById('pDim').value)        || 20,
+    n_users:              parseInt(document.getElementById('pNUsers').value)     || 50,
+    n_steps:              nSteps,
+    seed:                 parseInt(document.getElementById('pSeed').value)       || 42,
+    checkpoint_interval:  parseInt(document.getElementById('pCheckpoint').value) || 100,
+  };
+  if (isReal) {
+    config.data_dir      = document.getElementById('pDataDir').value.trim();
+    config.decomp_method = document.getElementById('pDecompMethod').value;
+    config.target_dim    = parseInt(document.getElementById('pTargetDim').value) || 20;
+    if (nativeInteractionData) {
+      config.feedback_type = document.getElementById('pFeedback').value;
+      config.k_core = parseInt(document.getElementById('pKCore').value) || 5;
+    }
+    if (env === 'amazon_reviews_2023') {
+      config.amazon_category = document.getElementById('pAmazonCategory').value.trim() || 'All_Beauty';
+    }
+    if (env === 'kuairec') {
+      config.kuairec_matrix = document.getElementById('pKuaiRecMatrix').value;
+    }
+  }
+
+  // Stash config for auto-save
+  _lastRunConfig = config;
+  _runStartTime  = Date.now();
+
+  // Reset state
+  agentData = {};
+  agentSummary = {};
+  colorMap = {};
+  colorCursor = 0;
+  chart.data.datasets = [];
+  chart.update('none');
+  document.getElementById('summaryWrap').classList.remove('show');
+  document.getElementById('summaryBody').innerHTML = '';
+  setRunning(true);
+  setProgress(0, '');
+
+  // Start run
+  const res = await fetch('/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  const { run_id } = await res.json();
+  runId = run_id;
+
+  // Stream results
+  const agentSteps = {};
+  let doneCount = 0;
+  evtSource = new EventSource('/api/stream/' + run_id);
+
+  evtSource.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    handleMessage(msg, agents, nSteps, agentSteps, () => { doneCount++; });
+  };
+  evtSource.onerror = () => {
+    closeStream();
+    setStatus('Connection lost', 'error');
+    showProgress(false);
+    showSummary();
+  };
+}
+
+function handleMessage(msg, agents, nSteps, agentSteps, onAgentDone) {
+  const N = agents.length;
+
+  switch (msg.type) {
+    case 'preparing':
+      setStatus(msg.message + (msg.cached ? ' [cached]' : ''), 'running');
+      break;
+
+    case 'data_info': {
+      const box = document.getElementById('dataInfoBox');
+      const cached = msg.cached ? ' <span style="color:var(--accent-sea)">[cached]</span>' : '';
+      box.innerHTML =
+        `<b>${msg.dataset.toUpperCase()}</b> — ${msg.method.toUpperCase()}${cached}<br>` +
+        `${msg.n_users.toLocaleString()} users · ${msg.n_items.toLocaleString()} items · dim ${msg.dim}<br>` +
+        `${msg.n_interactions.toLocaleString()} interactions · ` +
+        `${msg.n_train.toLocaleString()} train · ${msg.n_evaluation.toLocaleString()} eval` +
+        (msg.feedback_type ? `<br>${msg.feedback_type} · ${msg.interaction_split}` : '');
+      box.style.display = 'block';
+      break;
+    }
+
+    case 'parallel_info':
+      setStatus(`Running ${msg.n_agents} agents on ${msg.n_workers} cores…`, 'running');
+      showProgress(true);
+      break;
+
+    case 'start':
+      agentData[msg.agent] = {
+        steps: [],
+        cumulative_regret: [],
+        cumulative_reward: [],
+        avg_regret: [],
+        avg_reward: [],
+      };
+      agentSteps[msg.agent] = 0;
+      updateProgress(agentSteps, N, nSteps);
+      break;
+
+    case 'checkpoint': {
+      const d = agentData[msg.agent];
+      d.steps.push(msg.step);
+      d.cumulative_regret.push(msg.cumulative_regret);
+      d.cumulative_reward.push(msg.cumulative_reward);
+      d.avg_regret.push(msg.avg_regret);
+      d.avg_reward.push(msg.avg_reward);
+      agentSteps[msg.agent] = msg.step;
+      rebuildChart();
+      updateProgress(agentSteps, N, nSteps);
+      break;
+    }
+
+    case 'agent_done':
+      agentSummary[msg.agent] = { total_regret: msg.total_regret, total_reward: msg.total_reward };
+      agentSteps[msg.agent] = nSteps;
+      updateProgress(agentSteps, N, nSteps);
+      onAgentDone();
+      break;
+
+    case 'agent_error':
+      setStatus(`Error: ${msg.agent} — ${msg.error}`, 'error');
+      agentSteps[msg.agent] = nSteps;
+      updateProgress(agentSteps, N, nSteps);
+      onAgentDone();
+      break;
+
+    case 'done':
+    case 'cancelled':
+      closeStream();
+      setRunning(false);
+      setStatus(msg.type === 'done' ? 'Done — saved' : 'Cancelled', '');
+      showProgress(false);
+      showSummary(nSteps);
+      if (msg.type === 'done') autoSaveRun(runId);
+      break;
+
+    case 'error':
+      closeStream();
+      setRunning(false);
+      setStatus('Error: ' + msg.error, 'error');
+      showProgress(false);
+      break;
+  }
+}
+
+async function stopRun() {
+  if (runId) await fetch('/api/stop/' + runId, { method: 'POST' });
+}
+
+function clearAll() {
+  agentData = {};
+  agentSummary = {};
+  colorMap = {};
+  colorCursor = 0;
+  chart.data.datasets = [];
+  chart.update('none');
+  document.getElementById('summaryWrap').classList.remove('show');
+  document.getElementById('summaryBody').innerHTML = '';
+  setStatus('Ready', '');
+}
+
+function closeStream() {
+  if (evtSource) { evtSource.close(); evtSource = null; }
+  runId = null;
+}
+
+// ── Progress helpers ──────────────────────────────────────────────
+function showProgress(visible) {
+  document.getElementById('progressWrap').style.display = visible ? 'block' : 'none';
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent  = Math.round(pct) + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+function updateProgress(agentSteps, N, nSteps) {
+  const total = Object.values(agentSteps).reduce((a, b) => a + b, 0);
+  const pct   = (total / (N * nSteps)) * 100;
+  const running = Object.entries(agentSteps)
+    .filter(([, v]) => v < nSteps)
+    .map(([n]) => n);
+  const done = Object.values(agentSteps).filter(v => v >= nSteps).length;
+  const label = running.length
+    ? running.join(', ') + ` (${done}/${N} done)`
+    : `${done}/${N} done`;
+  setProgress(pct, label);
+}
+
+// ── Summary ───────────────────────────────────────────────────────
+function showSummary(nSteps) {
+  const tbody = document.getElementById('summaryBody');
+  tbody.innerHTML = '';
+  for (const [name, s] of Object.entries(agentSummary)) {
+    const T   = nSteps || parseInt(document.getElementById('pNSteps').value) || 5000;
+    const row = document.createElement('tr');
+    row.innerHTML =
+      `<td style="color:${agentColor(name)};font-weight:600;font-family:var(--font-code)">${name}</td>` +
+      `<td>${s.total_regret.toFixed(2)}</td>` +
+      `<td>${s.total_reward.toFixed(2)}</td>` +
+      `<td>${(s.total_regret / T).toFixed(6)}</td>` +
+      `<td>${(s.total_reward / T).toFixed(6)}</td>`;
+    tbody.appendChild(row);
+  }
+  if (Object.keys(agentSummary).length) {
+    document.getElementById('summaryWrap').classList.add('show');
+  }
+}
+
+// ── UI state helpers ──────────────────────────────────────────────
+function setRunning(running) {
+  document.getElementById('btnStart').disabled = running;
+  document.getElementById('btnStop').disabled  = !running;
+}
+
+function setStatus(text, cls) {
+  const el = document.getElementById('runnerStatus');
+  el.textContent = text;
+  el.className   = 'r-status' + (cls ? ' ' + cls : '');
+}
+
+// ── Run History (TensorBoard-style) ──────────────────────────────
+
+let _lastRunConfig = null; // stash config from startRun for auto-save
+let _runStartTime  = 0;
+let _overlayedRuns = {};   // run_id → { curves, agents, color_offset }
+
+async function autoSaveRun(runIdStr) {
+  if (!_lastRunConfig || !Object.keys(agentData).length) return;
+  try {
+    const curves = {};
+    const summary = {};
+    for (const [agent, d] of Object.entries(agentData)) {
+      curves[agent] = { ...d };
+      const s = agentSummary[agent];
+      if (s) summary[agent] = { ...s };
+    }
+    await fetch('/api/runs/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        run_id: runIdStr || runId || Date.now().toString(36),
+        config: _lastRunConfig,
+        curves,
+        summary,
+        duration: (Date.now() - _runStartTime) / 1000,
+      }),
+    });
+    refreshRunList();
+  } catch (e) { console.warn('Auto-save failed:', e); }
+}
+
+async function refreshRunList() {
+  const el = document.getElementById('runList');
+  if (!el) return;
+  try {
+    const resp = await fetch('/api/runs');
+    const { runs } = await resp.json();
+    el.innerHTML = '';
+    if (!runs || !runs.length) {
+      el.innerHTML = '<div style="font-size:11px;color:var(--text-muted);padding:8px">No saved runs yet.</div>';
+      return;
+    }
+    for (const run of runs) {
+      const card = document.createElement('div');
+      card.className = 'r-run-card' + (_overlayedRuns[run.id] ? ' overlayed' : '');
+      card.dataset.runId = run.id;
+
+      const agents = (run.agents || []).join(', ');
+      const date = run.created_at ? new Date(run.created_at).toLocaleString() : '';
+      const starred = run.star ? 'starred' : '';
+
+      card.innerHTML =
+        `<button class="r-run-star ${starred}" onclick="toggleStar(event,'${run.id}')">${run.star ? '\u2605' : '\u2606'}</button>` +
+        `<div class="r-run-title">${run.env || '?'} &middot; ${(run.n_steps||0).toLocaleString()} steps</div>` +
+        `<div class="r-run-meta">${date}</div>` +
+        `<div class="r-run-agents">${agents || 'no agents'}</div>` +
+        `<div class="r-run-actions">` +
+          `<button class="r-run-btn" onclick="overlayRun(event,'${run.id}')">Overlay</button>` +
+          `<button class="r-run-btn" onclick="viewRunConfig(event,'${run.id}')">Config</button>` +
+          `<button class="r-run-btn danger" onclick="deleteRun(event,'${run.id}')">Del</button>` +
+        `</div>`;
+      el.appendChild(card);
+    }
+  } catch (e) {
+    el.innerHTML = '<div style="font-size:11px;color:#c0392b;padding:8px">Failed to load runs.</div>';
+  }
+}
+
+async function overlayRun(e, runIdStr) {
+  e.stopPropagation();
+  // Toggle: if already overlayed, remove it
+  if (_overlayedRuns[runIdStr]) {
+    delete _overlayedRuns[runIdStr];
+    rebuildChart();
+    refreshRunList();
+    return;
+  }
+  try {
+    const resp = await fetch('/api/runs/' + runIdStr);
+    const data = await resp.json();
+    if (data.error) { alert(data.error); return; }
+    _overlayedRuns[runIdStr] = {
+      curves: data.curves || {},
+      agents: (data.meta || {}).agents || [],
+      env: (data.meta || {}).env || '?',
+      n_steps: (data.meta || {}).n_steps || 0,
+    };
+    rebuildChart();
+    refreshRunList();
+  } catch (err) { alert('Failed to load run: ' + err); }
+}
+
+async function viewRunConfig(e, runIdStr) {
+  e.stopPropagation();
+  try {
+    const resp = await fetch('/api/runs/' + runIdStr);
+    const data = await resp.json();
+    const panel = document.getElementById('runConfigPanel');
+    const dump  = document.getElementById('runConfigDump');
+    if (data.meta?.config) {
+      dump.textContent = JSON.stringify(data.meta.config, null, 2);
+    } else {
+      dump.textContent = JSON.stringify(data.meta || {}, null, 2);
+    }
+    panel.style.display = 'block';
+  } catch (err) { alert('Failed to load config: ' + err); }
+}
+
+function closeRunConfig() {
+  document.getElementById('runConfigPanel').style.display = 'none';
+}
+
+async function deleteRun(e, runIdStr) {
+  e.stopPropagation();
+  if (!confirm('Delete this run?')) return;
+  try {
+    await fetch('/api/runs/' + runIdStr, { method: 'DELETE' });
+    delete _overlayedRuns[runIdStr];
+    rebuildChart();
+    refreshRunList();
+  } catch (err) { alert('Delete failed: ' + err); }
+}
+
+async function toggleStar(e, runIdStr) {
+  e.stopPropagation();
+  const btn = e.target;
+  const isStarred = btn.classList.contains('starred');
+  try {
+    await fetch('/api/runs/' + runIdStr, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ star: !isStarred }),
+    });
+    btn.classList.toggle('starred');
+    btn.textContent = isStarred ? '\u2606' : '\u2605';
+  } catch (err) { console.warn('Star toggle failed:', err); }
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+fetchMeta();
+refreshRunList();
+</script>
+</body>
+</html>

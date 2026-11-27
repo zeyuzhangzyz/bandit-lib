@@ -1,0 +1,49 @@
+# bandit-docker-eval image v1.1 (frozen, uv + NumPy 2)
+#
+# Build context: repo root (siblings: src/, docker/, pyproject.toml).
+#
+# Build:
+#   docker build -t bandit-eval:v1.1 -f docker/Dockerfile.v1.1 .
+#
+# Run:
+#   docker run --rm -v ./results:/results bandit-eval:v1.1 \
+#       --dataset synthetic --agents linucb --steps 1000
+
+# ── Stage 1: Builder (uv) ────────────────────────────────────────────
+FROM python:3.11-slim AS builder
+COPY --from=ghcr.io/astral-sh/uv:0.6.17 /uv /uvx /bin/
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1
+RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+WORKDIR /build/repo
+COPY pyproject.toml README.md /build/repo/
+COPY src /build/repo/src
+
+RUN uv venv /build/repo/.venv \
+    && uv pip install --python /build/repo/.venv/bin/python /build/repo
+# Optional: install bandit-lib baselines
+RUN uv pip install --python /build/repo/.venv/bin/python bandit-lib || \
+    echo "[build] bandit-lib not available — image ships without baselines"
+
+# ── Stage 2: Runtime ─────────────────────────────────────────────────
+FROM python:3.11-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/app/.venv/bin:$PATH"
+WORKDIR /app
+COPY --from=builder /build/repo/.venv /app/.venv
+COPY data/processed/ /app/benchmark_data/
+
+RUN useradd -m -u 1000 bandit && \
+    mkdir -p /data /results /logs && \
+    chown -R bandit:bandit /app /data /results /logs
+COPY docker/entrypoint_v1_1.py /app/entrypoint.py
+USER bandit
+ENTRYPOINT ["python", "/app/entrypoint.py"]
+
+# ── Stage 3: GPU variant ─────────────────────────────────────────────
+FROM runtime AS gpu
+USER root
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu121
+USER bandit

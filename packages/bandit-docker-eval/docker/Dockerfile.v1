@@ -1,0 +1,41 @@
+# bandit-docker-eval image v1 (frozen, pip-based)
+#
+# Build context: repo root (siblings: src/, docker/, pyproject.toml).
+#
+# Build:
+#   docker build -t bandit-eval:v1 -f docker/Dockerfile.v1 .
+#
+# Run:
+#   docker run --rm -v ./results:/results bandit-eval:v1 \
+#       --dataset synthetic --agents linucb ucb1 --steps 5000
+
+# ── Stage 1: Builder (pip-based, v1 snapshot semantics) ─────────────
+FROM python:3.11-slim AS builder
+ENV PYTHONDONTWRITEBYTECODE=1
+RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY . /build/repo
+RUN pip install --no-cache-dir --prefix=/install /build/repo
+# Optional: install bandit-lib baselines so linucb/club/... auto-register
+RUN pip install --no-cache-dir --prefix=/install bandit-lib || \
+    echo "[build] bandit-lib not available — image ships without baselines"
+
+# ── Stage 2: Runtime ─────────────────────────────────────────────────
+FROM python:3.11-slim AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY --from=builder /install /usr/local
+WORKDIR /app
+COPY data/processed/ /app/benchmark_data/
+
+RUN useradd -m -u 1000 bandit && \
+    mkdir -p /data /results /logs && \
+    chown -R bandit:bandit /app /data /results /logs
+COPY docker/entrypoint_v1.py /app/entrypoint.py
+USER bandit
+ENTRYPOINT ["python", "/app/entrypoint.py"]
+
+# ── Stage 3: GPU variant ─────────────────────────────────────────────
+FROM runtime AS gpu
+USER root
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu121
+USER bandit

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bandit Library Dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./dashboard.css">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"], ["$", "$"]],
+        displayMath: [["\\[", "\\]"], ["$$", "$$"]],
+      },
+      svg: { fontCache: "global" },
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <script defer src="./demo-data.js"></script>
+  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5/lib/codemirror.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5/lib/codemirror.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5/mode/python/python.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5/mode/javascript/javascript.min.js"></script>
+</head>
+<body>
+  <header class="dash-topbar">
+    <div class="dash-topbar-left">
+      <a href="index.html" class="dash-logo-link">
+        <span class="dash-logo-icon">BL</span>
+        <span class="dash-logo-name">Bandit Library</span>
+      </a>
+      <span class="dash-topbar-sep">/</span>
+      <span class="dash-page-title" id="dash-page-title">Dashboard</span>
+    </div>
+    <div class="dash-topbar-right">
+      <div class="dash-status-dot" id="dash-status-dot" title="Server status"></div>
+      <p class="dash-status-text" id="control-status">...</p>
+      <div class="dash-lang-row">
+        <button id="lang-en" class="dash-lang-btn" type="button">English</button>
+        <button id="lang-zh" class="dash-lang-btn" type="button">中文</button>
+      </div>
+      <a href="runner.html" class="dash-docs-link" style="color:var(--accent-coral);font-weight:600">Experiment Runner</a>
+      <a href="benchmark.html" class="dash-docs-link">Benchmark Reports</a>
+      <a href="index.html" class="dash-docs-link" id="dash-back-link">Docs &rarr;</a>
+    </div>
+  </header>
+
+  <div class="dash-transition-overlay visible" id="dash-transition-overlay" aria-hidden="true">
+    <div class="dash-transition-spinner"></div>
+  </div>
+
+  <div class="dash-shell">
+    <aside class="dash-control-panel">
+      <div class="dash-panel-section">
+        <p class="dash-panel-label" id="meta-label">Status</p>
+        <div class="dash-meta-grid">
+          <div class="dash-meta-item">
+            <span id="generated-label">Generated</span>
+            <strong id="generated-at">...</strong>
+          </div>
+          <div class="dash-meta-item">
+            <span id="server-label">Server</span>
+            <strong id="server-origin">...</strong>
+          </div>
+          <div class="dash-meta-item">
+            <span id="current-env-label">Environment</span>
+            <strong id="active-env-label">...</strong>
+          </div>
+          <div class="dash-meta-item">
+            <span id="storage-label">Storage</span>
+            <strong id="storage-root">...</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-panel-divider"></div>
+
+      <div class="dash-panel-section">
+        <p class="dash-panel-label" id="menu-kicker">Navigation</p>
+        <div id="section-menu" class="section-menu-stack"></div>
+      </div>
+
+      <div class="dash-panel-divider"></div>
+
+      <div class="dash-panel-section dash-panel-section--grow"></div>
+    </aside>
+
+    <main class="dash-content">
+      <article class="dash-card dash-card--full" id="explorer-environment">
+        <div class="card-head">
+          <p class="section-kicker" id="narrative-kicker">Setting</p>
+          <h3 id="env-title"></h3>
+        </div>
+        <div class="env-hero-grid">
+          <div class="env-hero-copy">
+            <div class="env-control-card">
+              <div class="card-head card-head--compact">
+                <p class="section-kicker" id="env-kicker">Environment</p>
+                <h3 id="env-control-title">Switch and configure</h3>
+              </div>
+              <div class="env-control-grid">
+                <label class="field-block">
+                  <span id="env-dropdown-label">Preset</span>
+                  <select id="env-selector" class="field-select"></select>
+                </label>
+                <label class="field-block">
+                  <span id="seed-label">Seed</span>
+                  <input id="global-seed" class="field-input" type="number" min="0" step="1">
+                </label>
+              </div>
+              <div class="button-row">
+                <button id="apply-config" class="primary-button" type="button">Apply</button>
+                <button id="reset-config" class="ghost-button" type="button">Reset</button>
+              </div>
+              <div class="env-param-block">
+                <p class="dash-panel-label" id="controls-kicker">Environment params</p>
+                <div id="dynamic-controls" class="dynamic-controls"></div>
+              </div>
+            </div>
+          </div>
+          <div class="env-hero-side">
+            <div class="dash-card env-story-card">
+              <div class="card-head card-head--compact">
+                <p class="section-kicker" id="env-story-kicker">Why this matters</p>
+                <h3 id="env-story-title">Why this matters</h3>
+              </div>
+              <p id="env-tagline" class="lead-copy"></p>
+              <p id="env-summary" class="muted-copy"></p>
+              <ol id="flow-list" class="flow-list flow-list--compact"></ol>
+            </div>
+            <div class="env-hero-formula">
+              <div class="card-head card-head--compact">
+                <p class="section-kicker" id="formula-kicker">Reward model</p>
+                <h3 id="formula-title">Formula</h3>
+              </div>
+              <div id="formula-block" class="formula-block"></div>
+              <div id="formula-notes" class="formula-notes"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <section id="code-panel">
+        <!-- Config preset manager -->
+        <div class="config-manager" id="config-manager">
+          <div class="config-manager-row">
+            <select id="preset-select" class="field-select config-preset-select">
+              <option value="">-- Saved Configs --</option>
+            </select>
+            <button class="ghost-button config-btn" id="preset-load-btn" type="button" title="Load">Load</button>
+            <button class="ghost-button config-btn" id="preset-save-btn" type="button" title="Save current config">Save</button>
+            <button class="ghost-button config-btn config-btn--danger" id="preset-delete-btn" type="button" title="Delete">Del</button>
+            <span class="config-sep"></span>
+            <button class="ghost-button config-btn" id="config-import-btn" type="button" title="Import JSON file">Import</button>
+            <button class="ghost-button config-btn" id="config-export-btn" type="button" title="Export as JSON file">Export</button>
+            <input type="file" id="config-file-input" accept=".json" style="display:none">
+          </div>
+        </div>
+
+        <div class="code-accordion" id="code-accordion">
+          <!-- Always-visible trigger bar -->
+          <div class="code-accordion-trigger" id="code-trigger">
+            <span class="code-acc-preview" id="code-preview"># Python config</span>
+            <div class="code-tab-switcher">
+              <button class="code-tab active" id="code-tab-python" type="button">Python</button>
+              <button class="code-tab" id="code-tab-json" type="button">JSON</button>
+            </div>
+            <button class="ghost-button code-acc-copy" id="code-copy-btn" type="button">Copy</button>
+            <span class="code-acc-arrow">&#9660;</span>
+          </div>
+          <!-- Expandable body -->
+          <div class="code-accordion-body" id="code-body">
+            <div class="code-accordion-inner">
+              <div class="code-toolbar">
+                <button class="ghost-button" id="code-apply-btn" type="button">Apply from code</button>
+                <span class="code-sync-msg" id="code-sync-msg"></span>
+              </div>
+              <div id="code-editor-wrap"></div>
+              <div id="json-editor-wrap" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="explorer-geometry" class="dash-geometry">
+        <div class="dash-overview-row">
+          <article class="dash-card dash-card--full">
+            <div class="card-head">
+              <p class="section-kicker" id="geometry-kicker">Theta &amp; Context</p>
+              <h3 id="geometry-title">Distribution geometry</h3>
+            </div>
+            <p class="muted-copy" id="geometry-summary">Compare 2D and 3D projections side by side. The 3D view supports drag rotation and wheel zoom.</p>
+          </article>
+        </div>
+
+        <div class="dash-plots-row dash-plots-row--geometry">
+          <article class="dash-card geometry-card">
+            <div class="card-head">
+              <p class="section-kicker" id="geometry-primary-kicker">Primary layout</p>
+              <h3 id="scatter-one-title"></h3>
+            </div>
+            <div id="scatter-one-prior" class="geometry-prior-slot"></div>
+            <div class="geometry-toolbar" id="scatter-one-toolbar"></div>
+            <div class="geometry-panels">
+              <section class="geometry-panel">
+                <div class="geometry-panel-head">
+                  <h4 id="scatter-one-2d-heading">2D Projection</h4>
+                </div>
+                <div id="scatter-one-2d" class="plot-surface"></div>
+              </section>
+              <section class="geometry-panel">
+                <div class="geometry-panel-head">
+                  <h4 id="scatter-one-3d-heading">3D Projection</h4>
+                  <span class="geometry-hint" id="scatter-one-3d-hint">Drag to rotate, wheel to zoom</span>
+                </div>
+                <canvas id="scatter-one-3d" class="plot-canvas"></canvas>
+                <div id="scatter-one-legend" class="plot-caption"></div>
+              </section>
+            </div>
+          </article>
+
+          <article class="dash-card geometry-card">
+            <div class="card-head">
+              <p class="section-kicker" id="secondary-kicker">Secondary layout</p>
+              <h3 id="scatter-two-title"></h3>
+            </div>
+            <div id="scatter-two-prior" class="geometry-prior-slot"></div>
+            <div class="geometry-toolbar" id="scatter-two-toolbar"></div>
+            <div class="geometry-panels">
+              <section class="geometry-panel">
+                <div class="geometry-panel-head">
+                  <h4 id="scatter-two-2d-heading">2D Projection</h4>
+                </div>
+                <div id="scatter-two-2d" class="plot-surface"></div>
+              </section>
+              <section class="geometry-panel">
+                <div class="geometry-panel-head">
+                  <h4 id="scatter-two-3d-heading">3D Projection</h4>
+                  <span class="geometry-hint" id="scatter-two-3d-hint">Drag to rotate, wheel to zoom</span>
+                </div>
+                <canvas id="scatter-two-3d" class="plot-canvas"></canvas>
+                <div id="scatter-two-legend" class="plot-caption"></div>
+              </section>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <article class="algo-debugger-card" id="algo-debugger">
+        <div class="card-head">
+          <p class="section-kicker" id="algo-debugger-kicker">Algorithm Debugger</p>
+          <h3 id="algo-debugger-title">Per-Arm Decision Analysis</h3>
+        </div>
+        <p class="muted-copy" id="algo-debugger-desc" style="margin:4px 0 0">
+          Simulate how a bandit agent distributes its pulls and arrives at its next decision.
+        </p>
+
+        <div class="algo-toolbar-row1">
+          <div class="algo-toolbar-group">
+            <label for="algo-agent-select" id="algo-agent-label">Agent</label>
+            <select id="algo-agent-select" class="field-select">
+              <option value="linucb" selected>LinUCB</option>
+              <option value="ucb1">UCB1</option>
+              <option value="egreedy">Epsilon-Greedy</option>
+              <option value="thompson">Thompson Sampling</option>
+            </select>
+          </div>
+          <button type="button" class="algo-resample-btn" id="algo-resample-btn">Resample</button>
+        </div>
+
+        <div id="algo-parameter-controls" class="algo-parameter-grid"></div>
+
+        <div class="algo-stepper-row">
+          <span class="algo-stepper-label" id="algo-stepper-label">Round T</span>
+          <button type="button" class="algo-step-btn" id="algo-step-reset" title="Reset to round 1">|&lt;</button>
+          <button type="button" class="algo-step-btn" data-delta="-100">-100</button>
+          <button type="button" class="algo-step-btn" data-delta="-10">-10</button>
+          <button type="button" class="algo-step-btn" data-delta="-1">-1</button>
+          <div class="algo-t-box">
+            <input type="number" id="algo-t-input" value="500" min="1" max="9999" step="1">
+            <span id="algo-rounds-label">rounds</span>
+          </div>
+          <button type="button" class="algo-step-btn" data-delta="+1">+1</button>
+          <button type="button" class="algo-step-btn" data-delta="+10">+10</button>
+          <button type="button" class="algo-step-btn" data-delta="+100">+100</button>
+          <button type="button" class="algo-step-btn" id="algo-step-max" title="Jump to max round">&gt;|</button>
+        </div>
+
+        <div id="algo-user-nav"></div>
+
+        <div id="algo-table-wrap"></div>
+        <div class="algo-body">
+          <div id="algo-chart-left"></div>
+          <div id="algo-chart-right"></div>
+        </div>
+        <div id="algo-formula-wrap"></div>
+      </article>
+
+      <section id="explorer-reward">
+        <div class="dash-plots-row">
+          <article class="dash-card">
+            <div class="card-head">
+              <p class="section-kicker" id="reward-kicker">Reward structure</p>
+              <h3 id="bar-title"></h3>
+            </div>
+            <div id="bar-chart" class="bar-chart"></div>
+          </article>
+
+          <article class="dash-card">
+            <div class="card-head">
+              <p class="section-kicker" id="similarity-kicker">Similarity</p>
+              <h3 id="heatmap-title"></h3>
+            </div>
+            <div id="heatmap" class="heatmap-wrap"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="explorer-experiment" class="dash-experiment">
+        <article class="dash-card">
+          <div class="card-head">
+            <p class="section-kicker" id="experiment-kicker">Experiment</p>
+            <h3 id="experiment-title">Run Bandit Comparison</h3>
+          </div>
+          <p class="muted-copy" id="experiment-desc">Run a live bandit experiment with current settings and visualize cumulative regret / reward curves.</p>
+          <div class="experiment-controls">
+            <label class="field-block">
+              <span>Steps</span>
+              <input id="exp-steps" class="field-input" type="number" min="100" max="10000" step="100" value="2000">
+            </label>
+            <label class="field-block">
+              <span>Runs</span>
+              <input id="exp-runs" class="field-input" type="number" min="1" max="10" step="1" value="3">
+            </label>
+            <label class="field-block">
+              <span>Agents</span>
+              <input id="exp-agents" class="field-input" type="text" value="linucb,ucb1,egreedy,thompson" placeholder="comma-separated">
+            </label>
+            <button id="run-experiment-btn" class="primary-button" type="button">Run</button>
+          </div>
+          <div id="experiment-status" class="experiment-status" style="display:none"></div>
+          <div class="dash-plots-row" id="experiment-plots" style="display:none">
+            <div class="dash-card">
+              <div class="card-head"><h3>Cumulative Regret</h3></div>
+              <div id="exp-regret-chart" class="plot-surface" style="min-height:300px"></div>
+            </div>
+            <div class="dash-card">
+              <div class="card-head"><h3>Cumulative Reward</h3></div>
+              <div id="exp-reward-chart" class="plot-surface" style="min-height:300px"></div>
+            </div>
+          </div>
+          <div id="experiment-summary" style="display:none"></div>
+        </article>
+      </section>
+
+      <section id="explorer-notes" style="display:none">
+        <article class="dash-card dash-card--notes">
+          <div class="card-head">
+            <p class="section-kicker" id="notes-kicker">Design notes</p>
+            <h3 id="notes-title">Why this matters</h3>
+          </div>
+          <ul id="notes-list" class="plain-list"></ul>
+        </article>
+
+        <article class="dash-card dash-card--full">
+          <div class="card-head">
+            <p class="section-kicker" id="params-kicker">Config</p>
+            <h3 id="params-title">Current environment config</h3>
+          </div>
+          <pre id="param-dump" class="code-pane"></pre>
+        </article>
+      </section>
+
+      <section class="dash-pipeline" id="explorer-pipeline">
+        <div class="dash-pipeline-head">
+          <div>
+            <p class="section-kicker" id="pipeline-kicker">Data pipeline</p>
+            <h2 id="pipeline-title"></h2>
+            <p id="pipeline-summary" class="muted-copy"></p>
+            <ul id="pipeline-explain" class="plain-list pipeline-explain-list"></ul>
+          </div>
+          <div class="pipeline-meta" id="pipeline-final-summary"></div>
+        </div>
+        <div id="pipeline-steps" class="pipeline-steps"></div>
+        <div class="dash-pipeline-visuals">
+          <article class="dash-card pipeline-visual-card pipeline-visual-card--before">
+            <div class="card-head">
+              <p class="section-kicker" id="before-kicker">Before</p>
+              <h3 id="pipeline-scatter-one-title"></h3>
+            </div>
+            <div id="pipeline-scatter-one" class="plot-surface"></div>
+          </article>
+          <article class="dash-card pipeline-visual-card pipeline-visual-card--after">
+            <div class="card-head">
+              <p class="section-kicker" id="after-kicker">After</p>
+              <h3 id="pipeline-scatter-two-title"></h3>
+            </div>
+            <div id="pipeline-scatter-two" class="plot-surface"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div hidden>
+    <div id="brand-eyebrow"></div>
+    <div id="brand-title"></div>
+    <div id="brand-copy"></div>
+    <div id="hero-eyebrow"></div>
+    <div id="hero-title"></div>
+    <div id="hero-subtitle"></div>
+    <div id="view-kicker"></div>
+    <div id="view-title"></div>
+    <div id="view-switcher"></div>
+    <div id="menu-title"></div>
+    <div id="env-title-static"></div>
+    <div id="controls-title"></div>
+    <div id="controls-copy"></div>
+    <div id="lang-kicker"></div>
+    <div id="lang-title"></div>
+    <div id="dist-title"></div>
+    <div id="extend-kicker"></div>
+    <div id="extend-title"></div>
+    <div id="extend-item-1"></div>
+    <div id="extend-item-2"></div>
+    <div id="extend-item-3"></div>
+    <div id="current-view-label"></div>
+    <div id="active-view-label"></div>
+    <section id="panel-explorer" class="view-panel active"></section>
+    <section id="panel-docs" class="view-panel"></section>
+    <section id="panel-reference" class="view-panel"></section>
+    <article id="docs-basics"></article>
+    <article id="docs-workflow"></article>
+    <article id="docs-codebase"></article>
+    <article id="docs-storage"></article>
+    <article id="reference-formulas"></article>
+    <article id="reference-envs"></article>
+    <article id="reference-commands"></article>
+    <article id="reference-apis"></article>
+  </div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+.tmp_np2_env
+.tmp_docker_config
+.pytest_cache
+.ruff_cache
+docker-eval-repo
+outputs
+results
+papers
+docs

@@ -1,0 +1,94 @@
+# ============================================================================
+# Docker Benchmark Configuration v1.1 (frozen)
+# ============================================================================
+# Frozen benchmark contract with uv-managed environment and NumPy 2 support.
+#
+# Usage:
+#   bandit-lib docker-eval-v1.1 --config configs/docker_benchmark_v1_1.yaml --group full --local
+
+evaluation:
+  n_steps: 5000
+  n_runs: 5
+  n_arms: 25
+  timeout: 3600
+  omp_num_threads: 1
+
+datasets:
+  movielens:
+    loader: movielens_npy
+    data_dir: /data
+    description: "MovieLens 2000u x 10000i (LOCB pre-processed)"
+    n_users: 2000
+    n_items: 10000
+
+  yelp:
+    loader: yelp_npy
+    data_dir: /data
+    description: "Yelp 2000u x 10000i (LOCB pre-processed)"
+    n_users: 2000
+    n_items: 10000
+
+  synthetic:
+    loader: synthetic
+    description: "Clustered linear bandit (5 clusters, d=20)"
+    params:
+      n_users: 50
+      n_items: 200
+      dim: 20
+      n_clusters: 5
+
+agents:
+  linucb:   { category: classical, params: { alpha: 1.0 } }
+  ucb1:     { category: classical, params: {} }
+  egreedy:  { category: classical, params: { epsilon: 0.1 } }
+  thompson: { category: classical, params: {} }
+  club:     { category: clustering, params: {} }
+  sclub:    { category: clustering, params: {} }
+  cofiba:   { category: clustering, params: {} }
+  locb:     { category: clustering, params: {} }
+  unicorn:  { category: clustering, params: {} }
+
+perspectives:
+  reward:
+    metrics: [cumulative_reward, avg_reward]
+  regret:
+    metrics: [cumulative_regret, avg_regret, normalized_regret_ratio]
+  efficiency:
+    metrics: [total_seconds]
+  ranking:
+    metrics: [hit_rate, ctr, ndcg_at_1, pct_optimal]
+  fairness:
+    metrics: [reward_gini, exposure_gini, reward_cv, bottom_10_pct_reward]
+  diversity:
+    metrics: [arm_coverage, normalized_entropy, ild]
+  cold_start:
+    metrics: [cold_start_reward, convergence_step, learning_slope]
+
+output:
+  dir: results_v1_1
+  filename: benchmark_report_v1_1.json
+
+docker:
+  enabled: true
+  image: bandit-eval:v1.1
+  cpus: 2
+  memory: 4g
+  timeout: 3600
+  omp_num_threads: 1
+
+benchmark_groups:
+  quick:
+    datasets: [synthetic]
+    agents: [linucb, ucb1, egreedy]
+    perspectives: [reward, regret, efficiency, ranking]
+    n_steps: 1000
+    n_runs: 2
+    n_arms: 25
+
+  full:
+    datasets: [movielens, yelp, synthetic]
+    agents: [linucb, ucb1, egreedy, thompson, club, sclub, cofiba, locb, unicorn]
+    perspectives: [reward, regret, efficiency, ranking, fairness, diversity, cold_start]
+    n_steps: 5000
+    n_runs: 5
+    n_arms: 25

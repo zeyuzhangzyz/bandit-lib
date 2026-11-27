@@ -1,0 +1,35 @@
+# bandit-docker-eval image (pip fallback)
+#
+# This Dockerfile keeps the current entrypoint and runtime contract but avoids
+# the uv sidecar image used by docker/Dockerfile. It is useful in restricted
+# environments where Docker Hub or GHCR access is partial but a Python-capable
+# base image is already available locally or through a mirror.
+
+ARG PYTHON_BASE_IMAGE=python:3.11-slim
+FROM ${PYTHON_BASE_IMAGE} AS builder
+ENV PYTHONDONTWRITEBYTECODE=1
+RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
+WORKDIR /build/repo
+
+COPY pyproject.toml README.md /build/repo/
+COPY src /build/repo/src
+
+RUN python -m pip install --no-cache-dir --target=/install/python /build/repo
+RUN python -m pip install --no-cache-dir --target=/install/python bandit-lib || \
+    echo "[build] bandit-lib not available on index - image ships without baselines"
+
+FROM ${PYTHON_BASE_IMAGE} AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH="/app/python"
+COPY --from=builder /install/python /app/python
+WORKDIR /app
+
+COPY data/processed/ /app/benchmark_data/
+
+RUN useradd -m -u 1000 bandit && \
+    mkdir -p /data /results /logs && \
+    chown -R bandit:bandit /app /data /results /logs
+COPY docker/entrypoint.py /app/entrypoint.py
+USER bandit
+ENTRYPOINT ["python", "/app/entrypoint.py"]

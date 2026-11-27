@@ -1,0 +1,10 @@
+{
+  "_comment": "Minimal config for quick testing",
+  "datasets": ["synthetic"],
+  "agents": ["linucb", "ucb1", "egreedy"],
+  "eval": {
+    "n_steps": 500,
+    "n_runs": 2,
+    "n_arms": 10
+  }
+}
