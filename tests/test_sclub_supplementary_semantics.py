@@ -38,7 +38,8 @@ def test_sclub_incremental_posterior_matches_aggregate_solve() -> None:
         np.array([[1.0, 1.0]]),
     )
     rewards = (0.5, -0.25, 0.75)
-    for context, reward in zip(contexts, rewards, strict=True):
+    assert len(contexts) == len(rewards)
+    for context, reward in zip(contexts, rewards):
         agent.update(context, action=0, reward=reward, user_id=0)
 
     expected_user = np.linalg.solve(
