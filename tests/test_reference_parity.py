@@ -31,6 +31,10 @@ def make_stream(seed, n_users, d, K, T, noise):
     items /= np.linalg.norm(items, axis=2, keepdims=True)
     eps = rng.normal(scale=noise, size=T)
     explore = rng.randint(K, size=T)
+    # Arm lengths in [0.5, 1]: with unit-length arms every UCB score is equal at
+    # a user's first round, and the argmax then depends on the last bit of the
+    # arithmetic, which differs between platforms.
+    items *= rng.uniform(0.5, 1.0, size=(T, K, 1))
     return theta, users, items, eps, explore
 
 
