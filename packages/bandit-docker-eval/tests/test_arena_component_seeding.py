@@ -1,9 +1,12 @@
 import numpy as np
 
+from bandit_docker_eval import register_dataset, unregister_dataset
+from bandit_docker_eval.contracts import v1, v1_1
 from bandit_docker_eval.core.seeding import (
     SEED_DERIVATION_SCHEMA_VERSION,
     derive_component_seeds,
 )
+from bandit_docker_eval.data.loaders import load_synthetic
 from bandit_docker_eval.envs.arrival import UniformArrival
 from bandit_docker_eval.envs.synthetic import SyntheticLinearEnv
 from bandit_docker_eval.runtime import run_evaluation
@@ -107,3 +110,46 @@ def test_arena_preserves_explicit_round_participation_seed():
 
     plan = report["meta"]["component_seeds"]["per_agent"]["linucb"][0]
     assert plan["schedule"] == 105
+
+
+def test_default_synthetic_dataset_matches_across_restarts_and_seed_shards():
+    params = {"cluster_frequency_sampling": True}
+    together = _small_run(seeds=[7, 42], n_steps=12, dataset_params=params)
+    single = _small_run(seeds=[42], n_steps=12, dataset_params=params)
+    explicit = _small_run(seeds=[42], n_steps=12, dataset_params={**params, "seed": 0})
+
+    assert params == {"cluster_frequency_sampling": True}
+    assert together["meta"]["stream_digests"]["per_seed"][1] == (
+        single["meta"]["stream_digests"]["per_seed"][0]
+    )
+    assert single["meta"]["stream_digests"] == explicit["meta"]["stream_digests"]
+    assert single["meta"]["dataset_params"] == {**params, "seed": 0}
+    assert single["meta"]["dataset_identity"] == explicit["meta"]["dataset_identity"]
+    assert together["results"]["linucb"]["_samples"]["cumulative_reward"][1] == (
+        single["results"]["linucb"]["_samples"]["cumulative_reward"][0]
+    )
+
+
+def test_synthetic_dataset_seed_remains_independent_of_interaction_seeds():
+    first = _small_run(dataset_params={"seed": 144})
+    second = _small_run(dataset_params={"seed": 145})
+    assert first["meta"]["dataset_identity"]["params"]["seed"] == 144
+    assert first["meta"]["component_seeds"] == second["meta"]["component_seeds"]
+    assert first["meta"]["stream_digests"] != second["meta"]["stream_digests"]
+
+
+def test_synthetic_seed_default_respects_explicit_null_and_registered_loaders():
+    assert _small_run(dataset_params={"seed": None})["meta"]["dataset_params"] == {"seed": None}
+    register_dataset("synthetic", lambda: load_synthetic(seed=123))
+    try:
+        assert _small_run()["meta"]["dataset_params"] == {}
+    finally:
+        unregister_dataset("synthetic")
+
+
+def test_frozen_contracts_keep_synthetic_seed_unspecified():
+    for contract in (v1, v1_1):
+        report = contract.run_evaluation(
+            "synthetic", ["linucb"], n_steps=2, seeds=[42], log_to_stderr=False
+        )
+        assert "seed" not in report["meta"]["dataset_params"]

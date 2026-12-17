@@ -1759,6 +1759,7 @@ def run_evaluation(
     fallback_data_dir: Optional[str] = "/data",
     log_to_stderr: bool = True,
     _reset_agent: bool = True,
+    _default_synthetic_seed: Optional[int] = 0,
     _allow_legacy_immediate: bool = False,
     _include_run_records: bool = False,
 ) -> Dict[str, Any]:
@@ -1815,6 +1816,14 @@ def run_evaluation(
         n_runs = len(seeds)
 
     agent_param_map = {name: dict(params or {}) for name, params in (agent_params or {}).items()}
+
+    # Share one dataset even when workers see different subsets of replicate seeds.
+    if (
+        _default_synthetic_seed is not None
+        and dataset == "synthetic"
+        and dataset not in list_datasets()
+    ):
+        dataset_params = {"seed": _default_synthetic_seed, **(dataset_params or {})}
 
     data = load_benchmark_dataset(
         dataset,

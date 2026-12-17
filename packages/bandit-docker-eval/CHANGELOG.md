@@ -13,6 +13,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Default the current Arena's built-in synthetic dataset seed to 0 and record
+  it in the report to reproduce the dataset across reruns and seed shards.
+  Explicit seeds, registered loaders and frozen v1/v1.1 defaults are unchanged.
+
 ### Machine-readable evaluation semantics
 
 - Added `bandit-evaluation-spec/v1` descriptors for simulation, semi-synthetic,

@@ -78,6 +78,7 @@ def run_evaluation(*args, **kwargs):
     report = _run_evaluation(
         *args,
         _reset_agent=False,
+        _default_synthetic_seed=None,
         _allow_legacy_immediate=True,
         **kwargs,
     )
