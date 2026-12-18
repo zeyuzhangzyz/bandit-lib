@@ -64,7 +64,7 @@ def run_evaluation(*args, **kwargs):
     if kwargs.get("mode", "step") != "step":
         raise ValueError("docker-eval-v1 only defines mode='step'")
     _reject_extension_fields(kwargs)
-    report = _run_evaluation(*args, _reset_agent=False, **kwargs)
+    report = _run_evaluation(*args, _reset_agent=False, _default_synthetic_seed=None, **kwargs)
     report.setdefault("meta", {})["contract_version"] = CONTRACT_VERSION
     return report
 

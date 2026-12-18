@@ -125,6 +125,15 @@ stable environment, arrival, agent, schedule, and replay-source seeds and record
 the resolved per-agent plans under `meta.component_seeds`. Explicit environment,
 agent, participation, or task-schedule seed overrides remain authoritative.
 
+The built-in `synthetic` dataset is shared across agents and replicates.
+The current Arena defaults `datasets.synthetic.params.seed` to `0` so separate
+workers and reruns generate the same dataset. To sample a different dataset,
+change this seed independently of `evaluation.seeds`. The Python equivalent is
+`dataset_params={"seed": 123}`. The resolved value appears in
+`meta.dataset_params` and `meta.dataset_identity.params`. An explicit `null`
+requests unseeded generation, which can break pairing across workers.
+Registered loaders and frozen v1/v1.1 contracts retain their previous defaults.
+
 ## Versioned Arena index and Pareto metrics
 
 Every current-contract report carries deterministic `setting_id` and
