@@ -85,3 +85,25 @@ def test_released_preset_matches_reference_actions(case):
 def test_default_agents_use_the_square_root_width(name):
     agent = AGENT_TABLE[name](n_arms=4, dim=3, n_users=8)
     assert agent._inner.sqrt_width if name == "linucb_ind" else agent._inner._sqrt_width
+
+
+@pytest.mark.parametrize("name", ["lc_club_u", "lc_club_l", "phase_lc_club_l"])
+def test_lc_club_matches_paper_kernel(name):
+    """Replay the paper's Policy.step(trace=True) actions and final direct edges."""
+    frozen = json.loads((Path(__file__).parent / "fixtures" / "lc_club.json").read_text())
+    stream = frozen["stream"]
+    theta, users, items, noise, _ = make_stream(**stream)
+    params = {} if name.startswith("phase") else {"gap": frozen["gap"]}
+    agent = AGENT_TABLE[name](
+        stream["K"], stream["d"], n_users=stream["n_users"], noise_bound=stream["noise"],
+        lambda_proxy=frozen["lambda_proxy"], seed=frozen["agent_seed"], **params,
+    )
+    expected = frozen[name]
+    assert len(expected["actions"]) == stream["T"]
+    for t, action in enumerate(expected["actions"]):
+        ctx = ArmContext(features=items[t], user_id=users[t])
+        assert agent.select_arm(ctx) == action, f"first difference in round {t + 1}"
+        agent.update(ctx, action, float(items[t, action] @ theta[users[t]] + noise[t]))
+    assert agent.inner.quota == expected["quota"]
+    assert agent.inner.stage == expected["stage"]
+    assert {str(k): sorted(v) for k, v in agent.inner.neighbors.items()} == expected["neighbors"]

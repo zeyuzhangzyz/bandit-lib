@@ -16,7 +16,7 @@ independently versioned evaluation arena.
 
 ## Key Features
 
-- **34 registered agents** across classical, clustering, and neural families
+- **37 registered agents** across classical, clustering, and neural families
   (`bandit-lib list --agents` prints all of them; the tables below list the main ones)
 - **3 environment categories**: MAB, Contextual Linear (with presets), and Real Data
   (MovieLens/Yelp/Last.fm/Amazon Reviews 2023/KuaiRec)
@@ -632,11 +632,43 @@ policy baseline, not propensity-aware logged-policy evaluation; use the arena's
 | Agent | Key | Paper | Released-code preset |
 |---|---|---|---|
 | CLUB | `club` | Gentile et al., ICML 2014 | `club_released` |
+| LC-CLUB-U | `lc_club_u` | Zhang et al., ICLR 2027 | -- |
+| LC-CLUB-L | `lc_club_l` | Zhang et al., ICLR 2027 | -- |
+| Phase-LC-CLUB-L | `phase_lc_club_l` | Zhang et al., ICLR 2027 | -- |
 | SCLUB | `sclub` | Li, Chen, Li & Leung, IJCAI 2019 | `sclub_released` |
 | COFIBA | `cofiba` | Li, Karatzoglou & Gentile, SIGIR 2016 | -- |
 | LOCB | `locb` | Ban & He, WWW 2021 | `locb_released` |
 | UniCorn (UniCLUB) | `unicorn` | Li et al., ICLR 2025 | `unicorn_released` |
 | UniSCorn (UniSCLUB) | `uniscorn` | Li et al., ICLR 2025 | `uniscorn_released` |
+
+### Local certification
+
+In [LC-CLUB](https://openreview.net/forum?id=OTn4LX7KlD), users join a sharing graph
+once their own sample count reaches a threshold. An admitted user pools their own
+history and those of their direct neighbors. Users two hops apart may have different
+pools, so the graph is available as `agent.inner.neighbors` instead of cluster IDs.
+
+```bash
+uv run bandit-lib run configs/lc_club.yaml --jobs 4
+uv run bandit-lib report results/lc_club --baseline linucb_ind
+```
+
+- `lc_club_u` explores uniformly before certification. `lc_club_l` runs a private
+  LinUCB. Both require a positive `gap` lower bound on cluster separation.
+- `phase_lc_club_l` starts with a gap guess of twice `norm_bound`, refines it by a
+  factor of √2 and rebuilds the graph at each stage. Stage lengths grow by 8.
+  Personal histories persist. This method takes no gap input.
+- All three use the paper's empirical Eq. (12), with ridge 1. Set `lambda_proxy`
+  for your context distribution (the default 0.05 is half the minimum second
+  moment eigenvalue on the 10-dimensional unit sphere). `noise_bound` and
+  `norm_bound` default to 1, and `coefficient` defaults to 0.5. The L variants
+  use the configured `n_arms` as K for certification even with a filtered menu.
+
+The [example](configs/lc_club.yaml) uses a small synthetic environment. Its
+`linucb_ind` baseline has a constant exploration coefficient, while LC-CLUB uses
+a time-dependent width. The paper uses its own streams, fixed centers, baselines
+and 100M-round protocol. For sequential comparisons the clock advances on each
+feedback update. Delayed feedback and frozen batches change the protocol.
 
 ### Fidelity to the reference code
 

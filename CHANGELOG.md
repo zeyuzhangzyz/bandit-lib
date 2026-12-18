@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added (local certification)
+- Registered `lc_club_u`, `lc_club_l` and `phase_lc_club_l` with empirical
+  certification, full-history direct-neighbor sharing and a runnable
+  [example](configs/lc_club.yaml). Regression tests replay 2,048 actions per
+  method and check the final graph against the LC-CLUB paper kernels.
+- Added optional `tie_rtol` to `single_ucb_action`. It defaults to zero and
+  preserves the existing exact-maximum rule for all other agents.
+
 ### Added (plugins)
 - Campaign key `plugins:` and flag `--plugin`: Python files or modules that
   register agents, environments or metrics are imported before expansion and

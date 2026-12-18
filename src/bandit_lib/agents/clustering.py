@@ -94,6 +94,48 @@ class OracleClusterAgent(AgentAdapter):
         self._inner = _Impl(n_arms=n_arms, dim=dim, **params)
 
 
+class _LocalCertification(AgentAdapter):
+    PARAMS = (
+        ParamSpec("n_users", 50, int, "Number of users."),
+        ParamSpec("coefficient", 0.5, float, "Empirical radius coefficient C."),
+        ParamSpec("lambda_proxy", 0.05, float, "Diversity input, e.g. 1/(2d) on the unit sphere."),
+        ParamSpec("noise_bound", 1.0, float, "Noise scale R in the empirical radius."),
+        ParamSpec("norm_bound", 1.0, float, "Parameter norm bound S."),
+    )
+    uniform = phase = False
+
+    def __init__(self, n_arms: int, dim: int, **kw: Any):
+        from ._impl.lc_club_agent import LCCLUBAgent
+
+        if "n_tasks" in kw:
+            tasks = kw.pop("n_tasks")
+            if kw.setdefault("n_users", tasks) != tasks:
+                raise ValueError("n_tasks and n_users must agree")
+        params = self.resolve_params(**kw)
+        super().__init__(n_arms, dim, **params)
+        self._inner = LCCLUBAgent(n_arms, dim, uniform=self.uniform, phase=self.phase, **params)
+
+
+class LCCLUBLAgent(_LocalCertification):
+    """LC-CLUB-L with private LinUCB before certification."""
+
+    PARAMS = _LocalCertification.PARAMS + (
+        ParamSpec("gap", None, float, "Required positive lower bound on cluster separation."),
+    )
+
+
+class LCCLUBUAgent(LCCLUBLAgent):
+    """LC-CLUB-U with uniform exploration before certification."""
+
+    uniform = True
+
+
+class PhaseLCCLUBLAgent(_LocalCertification):
+    """Phase-LC-CLUB-L with no gap input and stage growth factor 8."""
+
+    phase = True
+
+
 class CLUBAgent(AgentAdapter):
     """CLUB: clustering of bandits."""
 

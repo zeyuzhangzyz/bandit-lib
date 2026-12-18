@@ -14,8 +14,11 @@ from .classical import (
 from .clustering import (
     CLUBAgent,
     COFIBAAgent,
+    LCCLUBLAgent,
+    LCCLUBUAgent,
     LOCBAgent,
     OracleClusterAgent,
+    PhaseLCCLUBLAgent,
     SCLUBAgent,
     SCLUBFastAgent,
     UniCornAgent,
@@ -62,6 +65,9 @@ AGENT_TABLE = {
     "periodic_offline": PeriodicOfflineRouteAgent,
     # Clustering
     "club": CLUBAgent,
+    "lc_club_l": LCCLUBLAgent,
+    "lc_club_u": LCCLUBUAgent,
+    "phase_lc_club_l": PhaseLCCLUBLAgent,
     "sclub": SCLUBAgent,
     "sclub_fast": SCLUBFastAgent,
     "cofiba": COFIBAAgent,

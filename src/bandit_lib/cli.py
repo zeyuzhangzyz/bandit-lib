@@ -71,6 +71,9 @@ def _print_agents():
         "Offline": ["periodic_offline"],
         "Clustering": [
             "club",
+            "lc_club_l",
+            "lc_club_u",
+            "phase_lc_club_l",
             "sclub",
             "cofiba",
             "unicorn",

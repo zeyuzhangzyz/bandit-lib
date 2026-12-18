@@ -21,6 +21,7 @@
 
 | Project | Authors | Algorithm | Paper |
 |---------|---------|-----------|-------|
+| [LC-CLUB](https://openreview.net/forum?id=OTn4LX7KlD) | Zeyu Zhang et al. | LC-CLUB-U, LC-CLUB-L and Phase-LC-CLUB-L, adapted from the authors’ NumPy reference (MIT) | Zhang et al., ICLR 2027 |
 | [LOCB](https://github.com/banyikun/LOCB) | Yikun Ban et al. | LOCB | Ban & He, WWW 2021 |
 | [EE-Net-ICLR-2022](https://github.com/banyikun/EE-Net-ICLR-2022) | Yikun Ban et al. | EE-Net | Ban et al., ICLR 2022 |
 | [NeuralUCB](https://github.com/uclaml/NeuralUCB) | UCLA ML Lab | NeuralUCB, NeuralTS | Zhou et al., ICML 2020; Zhang et al., ICLR 2021 |

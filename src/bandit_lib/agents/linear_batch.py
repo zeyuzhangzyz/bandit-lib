@@ -85,8 +85,9 @@ def single_ucb_action(
     alpha: float,
     *,
     sqrt_width: bool = True,
+    tie_rtol: float = 0.0,
 ) -> int:
-    """Score one candidate menu with a single vectorized linear posterior."""
+    """Score a menu, optionally treating scores within tie_rtol * max(1, |best|) as tied."""
 
     features = np.asarray(features, dtype=np.float64)
     action_indices = np.asarray(actions, dtype=np.int64)
@@ -100,12 +101,16 @@ def single_ucb_action(
         raise ValueError("features must have shape (n_arms, dim) or (dim,)")
 
     means = candidates @ theta
-    if alpha == 0:
+    if alpha == 0 and not tie_rtol:
         return int(action_indices[int(np.argmax(means))])
     widths = np.maximum(np.sum((candidates @ inverse) * candidates, axis=1), 0.0)
     if sqrt_width:
         np.sqrt(widths, out=widths)
-    return int(action_indices[int(np.argmax(means + alpha * widths))])
+    scores = means + alpha * widths
+    if tie_rtol:
+        best = scores.max()
+        return int(action_indices[np.argmax(scores >= best - tie_rtol * max(1.0, abs(best)))])
+    return int(action_indices[int(np.argmax(scores))])
 
 
 def single_disjoint_ucb_action(

@@ -1,0 +1,29 @@
+# A small library example. Use the LC-CLUB paper repository for the paper's
+# fixed centers, seed protocol, calibration experiments and 100M-round runs.
+name: lc_club
+steps: 20000
+seeds: [10, 11]
+curve_points: 100
+metrics: [regret]
+
+env:
+  name: clustering
+  n_arms: 10
+  dim: 5
+  params:
+    n_users: 20
+    n_clusters: 4
+    noise_std: 0.1
+    item_distribution: normal
+    theta_distribution: normal
+    candidate_policy: fresh
+    arrival: zipf
+    arrival_params: {s: 1.0}
+
+agents:
+  linucb_ind: {}
+  club: {}
+  # Assumed separation for this example. The phase agent gets no gap.
+  lc_club_u: {gap: 0.5, lambda_proxy: 0.1, noise_bound: 0.1}
+  lc_club_l: {gap: 0.5, lambda_proxy: 0.1, noise_bound: 0.1}
+  phase_lc_club_l: {lambda_proxy: 0.1, noise_bound: 0.1}
