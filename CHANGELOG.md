@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added (local certification)
+- Added `lc_club_l_pw` with pairwise provisional pools and a paper-kernel replay test.
+- Added `bandit-lib tune` for budgeted compass search with held-out evaluation and
+  `bandit-lib reproduce lc-club` for [paper experiments](docs/lc-club.md).
 - Registered `lc_club_u`, `lc_club_l` and `phase_lc_club_l` with empirical
   certification, full-history direct-neighbor sharing and a runnable
   [example](configs/lc_club.yaml). Regression tests replay 2,048 actions per

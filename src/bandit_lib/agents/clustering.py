@@ -102,7 +102,7 @@ class _LocalCertification(AgentAdapter):
         ParamSpec("noise_bound", 1.0, float, "Noise scale R in the empirical radius."),
         ParamSpec("norm_bound", 1.0, float, "Parameter norm bound S."),
     )
-    uniform = phase = False
+    uniform = phase = pairwise = False
 
     def __init__(self, n_arms: int, dim: int, **kw: Any):
         from ._impl.lc_club_agent import LCCLUBAgent
@@ -113,7 +113,9 @@ class _LocalCertification(AgentAdapter):
                 raise ValueError("n_tasks and n_users must agree")
         params = self.resolve_params(**kw)
         super().__init__(n_arms, dim, **params)
-        self._inner = LCCLUBAgent(n_arms, dim, uniform=self.uniform, phase=self.phase, **params)
+        self._inner = LCCLUBAgent(
+            n_arms, dim, uniform=self.uniform, phase=self.phase, pairwise=self.pairwise, **params
+        )
 
 
 class LCCLUBLAgent(_LocalCertification):
@@ -122,6 +124,12 @@ class LCCLUBLAgent(_LocalCertification):
     PARAMS = _LocalCertification.PARAMS + (
         ParamSpec("gap", None, float, "Required positive lower bound on cluster separation."),
     )
+
+
+class LCCLUBLPairwiseAgent(LCCLUBLAgent):
+    """LC-CLUB-L with pairwise provisional pools before certification (Appendix C.7)."""
+
+    pairwise = True
 
 
 class LCCLUBUAgent(LCCLUBLAgent):

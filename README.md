@@ -634,6 +634,7 @@ policy baseline, not propensity-aware logged-policy evaluation; use the arena's
 | CLUB | `club` | Gentile et al., ICML 2014 | `club_released` |
 | LC-CLUB-U | `lc_club_u` | Zhang et al., ICLR 2027 | -- |
 | LC-CLUB-L | `lc_club_l` | Zhang et al., ICLR 2027 | -- |
+| LC-CLUB-L + pairwise pools | `lc_club_l_pw` | Zhang et al., ICLR 2027 | -- |
 | Phase-LC-CLUB-L | `phase_lc_club_l` | Zhang et al., ICLR 2027 | -- |
 | SCLUB | `sclub` | Li, Chen, Li & Leung, IJCAI 2019 | `sclub_released` |
 | COFIBA | `cofiba` | Li, Karatzoglou & Gentile, SIGIR 2016 | -- |
@@ -643,24 +644,27 @@ policy baseline, not propensity-aware logged-policy evaluation; use the arena's
 
 ### Local certification
 
-[Paper](https://openreview.net/forum?id=OTn4LX7KlD) · [Official reproduction code](https://github.com/zeyuzhangzyz/LC-CLUB)
+[Paper](https://openreview.net/forum?id=OTn4LX7KlD) · [Reproduction guide](docs/lc-club.md) · [Example](configs/lc_club.yaml)
 
-LC-CLUB pools observations across direct neighbors once users have enough personal observations
-for certification. The sharing graph is available as `agent.inner.neighbors`.
+Before certification, `lc_club_u` explores uniformly, `lc_club_l` uses personal LinUCB and
+`lc_club_l_pw` shares observations with direct neighbors that pass a pairwise test.
+All three need a positive `gap` lower bound. `phase_lc_club_l` works without one.
+Inspect certified links via `agent.inner.neighbors` and provisional links via
+`agent.inner.provisional_neighbors` on the pairwise agent.
 
 ```bash
+# Run or tune the small synthetic example with bandit-lib alone
 uv run bandit-lib run configs/lc_club.yaml --jobs 4
-uv run bandit-lib report results/lc_club --baseline linucb_ind
+uv run bandit-lib tune configs/lc_club.yaml --method compass --budget 10 --jobs 3
+uv run bandit-lib report results/lc_club/compass/test --baseline linucb_ind
+
+# Regenerate figures and tables from a local copy of the paper repository
+uv run bandit-lib reproduce lc-club --paper-dir ../LC-CLUB
 ```
 
-`lc_club_u` explores uniformly and `lc_club_l` uses personal LinUCB before certification.
-Both take a positive `gap` lower bound. `phase_lc_club_l` rebuilds the graph at finer
-resolutions without a gap input. The three agents use Eq. (12) with ridge 1. Set
-`lambda_proxy`, `noise_bound` and `norm_bound` for your environment.
-
-The [example](configs/lc_club.yaml) uses a small synthetic problem with sequential feedback.
-Use the [paper repository](https://github.com/zeyuzhangzyz/LC-CLUB#reproduce-the-paper)
-for the original 100M-round protocol and figures.
+The [paper repository](https://github.com/zeyuzhangzyz/LC-CLUB) supplies the original streams,
+optimized kernels and archived results. See the [guide](docs/lc-club.md) for fresh simulations,
+equal-budget tuning and frozen transfer.
 
 ### Fidelity to the reference code
 

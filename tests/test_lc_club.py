@@ -19,7 +19,7 @@ def test_main_experiment_thresholds():
         AGENT_TABLE["phase_lc_club_l"](40, 10, gap=gap)
 
 
-@pytest.mark.parametrize("name", ["lc_club_l", "lc_club_u", "phase_lc_club_l"])
+@pytest.mark.parametrize("name", ["lc_club_l", "lc_club_u", "phase_lc_club_l", "lc_club_l_pw"])
 def test_mask_and_reset(name):
     kw = {} if name.startswith("phase") else {"gap": 1}
     agent = AGENT_TABLE[name](4, 2, n_users=3, seed=17, **kw)
@@ -59,3 +59,32 @@ def test_direct_edges_are_not_connected_components():
 def test_near_ties_follow_the_first_candidate():
     ctx = ArmContext(np.array([[1.0], [1.0 + 1e-14]]), user_id=0)
     assert AGENT_TABLE["lc_club_l"](2, 1, gap=0.5).select_arm(ctx) == 0
+
+
+def test_provisional_links_never_feed_certified_pools():
+    params = dict(n_users=2, gap=1, noise_bound=0, lambda_proxy=1)
+    plain = AGENT_TABLE["lc_club_l"](2, 1, **params)
+    pw = AGENT_TABLE["lc_club_l_pw"](2, 1, **params)
+    features = np.array([[-1.0], [1.0]])
+    user, other = [ArmContext(features, user_id=i) for i in range(2)]
+    for agent in (plain, pw):
+        agent.update(user, 1, -0.02)
+        agent.update(other, 1, 0.1)
+    # The two histories favor different arms. The provisional pool favors +1.
+    assert plain.select_arm(user) == 0 and pw.select_arm(user) == 1
+    assert pw.inner.provisional_neighbors == {0: {1}, 1: {0}}
+    assert pw.inner.neighbors == {}
+    for _ in range(pw.inner.quota - 1):
+        pw.update(user, 1, 0.0)
+    assert pw.inner.neighbors == {0: set()}
+    assert pw.select_arm(user) == 0
+    pw.reset()
+    assert pw.inner.provisional_neighbors == {}
+
+
+def test_pairwise_can_share_on_first_arrival_with_a_certified_peer():
+    agent = AGENT_TABLE["lc_club_l_pw"](2, 1, n_users=2, gap=2, noise_bound=0, lambda_proxy=1)
+    features = np.array([[-1.0], [1.0]])
+    agent.update(ArmContext(features, user_id=0), 1, 0.1)
+    assert agent.select_arm(ArmContext(features, user_id=1)) == 1
+    assert agent.inner.provisional_neighbors[1] == {0}

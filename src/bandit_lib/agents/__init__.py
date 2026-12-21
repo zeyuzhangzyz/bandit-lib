@@ -15,6 +15,7 @@ from .clustering import (
     CLUBAgent,
     COFIBAAgent,
     LCCLUBLAgent,
+    LCCLUBLPairwiseAgent,
     LCCLUBUAgent,
     LOCBAgent,
     OracleClusterAgent,
@@ -66,6 +67,7 @@ AGENT_TABLE = {
     # Clustering
     "club": CLUBAgent,
     "lc_club_l": LCCLUBLAgent,
+    "lc_club_l_pw": LCCLUBLPairwiseAgent,
     "lc_club_u": LCCLUBUAgent,
     "phase_lc_club_l": PhaseLCCLUBLAgent,
     "sclub": SCLUBAgent,

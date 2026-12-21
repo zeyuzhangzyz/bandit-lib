@@ -87,7 +87,7 @@ def test_default_agents_use_the_square_root_width(name):
     assert agent._inner.sqrt_width if name == "linucb_ind" else agent._inner._sqrt_width
 
 
-@pytest.mark.parametrize("name", ["lc_club_u", "lc_club_l", "phase_lc_club_l"])
+@pytest.mark.parametrize("name", ["lc_club_u", "lc_club_l", "phase_lc_club_l", "lc_club_l_pw"])
 def test_lc_club_matches_paper_kernel(name):
     """Replay the paper's Policy.step(trace=True) actions and final direct edges."""
     frozen = json.loads((Path(__file__).parent / "fixtures" / "lc_club.json").read_text())
@@ -107,3 +107,6 @@ def test_lc_club_matches_paper_kernel(name):
     assert agent.inner.quota == expected["quota"]
     assert agent.inner.stage == expected["stage"]
     assert {str(k): sorted(v) for k, v in agent.inner.neighbors.items()} == expected["neighbors"]
+    if "provisional" in expected:
+        links = agent.inner.provisional_neighbors
+        assert {str(k): sorted(v) for k, v in links.items()} == expected["provisional"]

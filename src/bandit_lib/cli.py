@@ -72,6 +72,7 @@ def _print_agents():
         "Clustering": [
             "club",
             "lc_club_l",
+            "lc_club_l_pw",
             "lc_club_u",
             "phase_lc_club_l",
             "sclub",
@@ -168,6 +169,19 @@ def run_campaign_cli(args):
     )
     if not args.dry_run and state.done < state.total:
         raise RuntimeError(f"{state.total - state.done} task(s) did not finish")
+
+
+def tune(args):
+    from .experiment.campaign import apply_overrides, load_spec
+    from .experiment.compass import tune_campaign
+
+    directory = tune_campaign(
+        apply_overrides(load_spec(args.config), args.set or []),
+        budget=args.budget, validation_seeds=args.validation_seeds, test_seeds=args.test_seeds,
+        jobs=args.jobs, output=args.output,
+    )
+    print(f"Selected parameters: {directory.parent / 'selection.json'}")
+    print(f"Held-out results: {directory}")
 
 
 def report(args):
@@ -421,6 +435,33 @@ def main():
     info_parser = subparsers.add_parser("info", help="Show agent information")
     info_parser.add_argument("agent", help="Agent name")
     info_parser.set_defaults(func=show_info)
+
+    from .experiment.lc_club import STAGES, reproduce_lc_club
+
+    paper = subparsers.add_parser("reproduce", help="Run an official paper protocol")
+    paper.add_argument("paper", choices=["lc-club"])
+    paper.add_argument("--paper-dir", required=True, help="Trusted local LC-CLUB repository")
+    paper.add_argument("--stage", choices=STAGES, default="reference")
+    paper.add_argument("--full", action="store_true", help="Run the full paper horizon (expensive)")
+    paper.add_argument("--output", default="results/lc_club_paper")
+    paper.add_argument("--jobs", type=int, default=1)
+    paper.add_argument("--python", help="Paper environment Python path (default: isolated uv)")
+    paper.add_argument("--dry-run", action="store_true", help="Show commands without running them")
+    paper.set_defaults(func=lambda a: reproduce_lc_club(
+        a.paper_dir, stage=a.stage, output=a.output, jobs=a.jobs, full=a.full,
+        python=a.python, dry_run=a.dry_run,
+    ))
+
+    tuning = subparsers.add_parser("tune", help="Tune a campaign and evaluate on held-out seeds")
+    tuning.add_argument("config", help="Campaign containing compass.parameters")
+    tuning.add_argument("--method", choices=["compass"], default="compass")
+    tuning.add_argument("--budget", type=int, default=10, help="Maximum configurations per tuned agent")
+    tuning.add_argument("--validation-seeds", default="110-112")
+    tuning.add_argument("--test-seeds", default="210-214")
+    tuning.add_argument("--set", nargs="+", metavar="PATH=VALUE")
+    tuning.add_argument("--jobs", type=int, default=1)
+    tuning.add_argument("--output", default="results")
+    tuning.set_defaults(func=tune)
 
     # Run command
     run_parser = subparsers.add_parser(

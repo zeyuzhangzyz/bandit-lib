@@ -70,6 +70,7 @@ _SPEC_KEYS = {
     "interaction",
     "agents",
     "sweep",
+    "compass",  # Only the tune command uses this search specification.
     "plugins",
 }
 

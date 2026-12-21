@@ -26,4 +26,15 @@ agents:
   # Assumed separation for this example. The phase agent gets no gap.
   lc_club_u: {gap: 0.5, lambda_proxy: 0.1, noise_bound: 0.1}
   lc_club_l: {gap: 0.5, lambda_proxy: 0.1, noise_bound: 0.1}
+  lc_club_l_pw: {gap: 0.5, lambda_proxy: 0.1, noise_bound: 0.1}
   phase_lc_club_l: {lambda_proxy: 0.1, noise_bound: 0.1}
+
+# Only 'bandit-lib tune' reads this section. LinUCB stays fixed.
+compass:
+  parameters:
+    club: [alpha_cluster]
+    lc_club_u: [coefficient]
+    lc_club_l: [coefficient]
+    phase_lc_club_l: [coefficient]
+  reuse:
+    lc_club_l_pw: lc_club_l

@@ -30,6 +30,7 @@ class LCCLUBAgent(LinUCBIndAgent):
         noise_bound,
         norm_bound,
         lambda_proxy,
+        pairwise=False,
         gap=None,
         seed=None,
     ):
@@ -49,30 +50,29 @@ class LCCLUBAgent(LinUCBIndAgent):
         if not math.isfinite(noise_bound) or noise_bound < 0:
             raise ValueError("noise_bound must be finite and nonnegative")
         super().__init__(n_arms, dim, n_users=n_users, seed=seed)
-        self.uniform, self.phase = uniform, phase
+        self.uniform, self.phase, self.pairwise = uniform, phase, pairwise
         self.initial_gap = 2 * norm_bound if phase else gap
         self.coefficient, self.noise_bound = coefficient, noise_bound
         self.norm_bound, self.lambda_proxy = norm_bound, lambda_proxy
         self.reset()
 
+    def _radius(self, count, uniform=False):
+        n = count / (1.0 if uniform else math.log(self.n_arms))
+        return self.coefficient * self.noise_bound * math.sqrt(
+            self.dim / self.lambda_proxy * (1 + math.log1p(n)) / (1 + n)
+        ) + self.norm_bound / (1 + n * self.lambda_proxy)
+
     def _quota(self, gap, uniform):
         # First strict crossing of Eq. (12), with ridge 1.
-        scale = 1.0 if uniform else math.log(self.n_arms)
-
-        def radius(count):
-            n = count / scale
-            return self.coefficient * self.noise_bound * math.sqrt(
-                self.dim / self.lambda_proxy * (1 + math.log1p(n)) / (1 + n)
-            ) + self.norm_bound / (1 + n * self.lambda_proxy)
 
         lower, upper = 0, 1
-        while radius(upper) >= gap / 4:
+        while self._radius(upper, uniform) >= gap / 4:
             lower, upper = upper, upper * 2
             if upper > 2**52:
                 raise ValueError("Empirical crossing exceeds exactly representable counts")
         while lower + 1 < upper:
             mid = (lower + upper) // 2
-            if radius(mid) < gap / 4:
+            if self._radius(mid, uniform) < gap / 4:
                 upper = mid
             else:
                 lower = mid
@@ -84,6 +84,9 @@ class LCCLUBAgent(LinUCBIndAgent):
         self.counts = np.zeros(self.n_users, dtype=np.int64)
         self._gram = {}
         self.neighbors = {}  # Membership means certified, including isolated users.
+        if self.pairwise:
+            self.provisional_neighbors = {}
+            self._radii = np.full(self.n_users, self._radius(0))
         self.t = self.stage = 0
         self.gap = self.initial_gap
         self.quota = self._quota(self.gap, self.uniform)
@@ -107,6 +110,24 @@ class LCCLUBAgent(LinUCBIndAgent):
                 adjacent.add(user)
         self.neighbors[user] = links
 
+    def _provisional_pool(self, user):
+        # Only a still-uncertified arrival can add a link. Its peer may be certified.
+        links = self.provisional_neighbors.get(user)
+        slack = self.gap - self._radii[user]
+        if slack <= 0:
+            return links
+        theta = self._A_inv[user] @ self._b[user]
+        for uid in np.flatnonzero((self.counts > 0) & (self._radii < slack)):
+            other = int(uid)
+            if other == user or (links and other in links):
+                continue
+            delta = theta - self._A_inv[other] @ self._b[other]
+            if delta @ delta < (slack - self._radii[other]) ** 2:
+                links = self.provisional_neighbors.setdefault(user, set())
+                links.add(other)
+                self.provisional_neighbors.setdefault(other, set()).add(user)
+        return links
+
     def _advance_stage(self):
         # Stage s starts on the decision AFTER the previous stage's last update.
         self.stage += 1
@@ -126,10 +147,12 @@ class LCCLUBAgent(LinUCBIndAgent):
             return int(self._rng.choice(actions))
         self._ensure_user(user)
         links = self.neighbors.get(user)
+        if self.pairwise and links is None:
+            links = self._provisional_pool(user)
         if links:
             # One ridge term for the entire closed neighborhood. No transitive pooling.
             ids = sorted(links | {user})
-            inverse = np.linalg.inv(np.eye(self.dim) + sum(self._gram[i] for i in ids))
+            inverse = np.linalg.inv(np.eye(self.dim) + sum(self._gram.get(i, 0) for i in ids))
             theta = inverse @ sum(self._b[i] for i in ids)
             count = self.counts[ids].sum()
         else:
@@ -151,5 +174,7 @@ class LCCLUBAgent(LinUCBIndAgent):
         self._gram[user] += np.outer(x, x)
         self.t += 1
         self.counts[user] += 1
+        if self.pairwise and len(self.neighbors) < self.n_users:
+            self._radii[user] = self._radius(self.counts[user])
         if user not in self.neighbors and self.counts[user] >= self.quota:
             self._admit(user)
